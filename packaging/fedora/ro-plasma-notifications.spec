@@ -16,6 +16,7 @@ Source0:        https://download.kde.org/stable/plasma/%{plasma_workspace_versio
 Source1:        standalone-CMakeLists.txt
 # Ro patches, in order (tests/check-spec.sh checks that every patches/plasma-workspace/*.patch is listed)
 Patch0:         0001-notifications-ro-plugin-id.patch
+Patch1:         0002-notifications-ro-popup-design.patch
 
 BuildRequires:  cmake
 BuildRequires:  extra-cmake-modules
@@ -47,9 +48,10 @@ Requires:       plasma-workspace < 6.9
 The notifications applet of Ro-ASD. It is based on the Plasma notifications
 applet (applets/notifications) from plasma-workspace %{plasma_workspace_version},
 built as a separate plugin (org.ro.notifications) next to Fedora's own
-org.kde.plasma.notifications. It changes only the applet identity; drawing and
-behaviour are unchanged for now. It is installed so the Ro panel can host it
-under its own plugin id without replacing any Fedora file.
+org.kde.plasma.notifications. It carries the Ro applet identity and the "N1 · Ro
+kart" popup design; the notification backend, D-Bus interfaces and the history
+view are the upstream ones. It is installed so the Ro panel can host it under
+its own plugin id without replacing any Fedora file.
 
 %prep
 %autosetup -p1 -n plasma-workspace-%{plasma_workspace_version}
@@ -70,4 +72,8 @@ cp %{SOURCE1} CMakeLists.txt
 %changelog
 * Fri Dec 11 2026 Project Ro-ASD <contact@roasd.org> - 0.1.0-1
 - First package: the Plasma notifications applet from plasma-workspace 6.8.4
-  built standalone as org.ro.notifications, with no visual change.
+  built standalone as org.ro.notifications.
+- Popup notifications get the N1 "Ro kart" look: rounded app icon tile, app
+  name and relative time header, bold summary, secondary body text, pill
+  action buttons (first one highlighted), no timeout line and no critical
+  stripe. The history view and the notification backend are unchanged.

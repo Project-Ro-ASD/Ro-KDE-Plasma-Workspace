@@ -2,8 +2,8 @@
 
 Ro-ASD'nin **Plasma bildirim uygulaması**. Bugün tek paketi var: `ro-plasma-notifications`. KDE Plasma 6.8.4'un
 `plasma-workspace` kaynağındaki `applets/notifications` uygulamasından türetilir ve `org.ro.notifications` adlı ayrı bir
-eklenti olarak kurulur. Bu ilk sürümde **görsel değişiklik yoktur**: bildirim penceresi, bildirim arka ucu ve davranış
-aynı kalır, yalnız uygulamanın kimliği ve adı değişir.
+eklenti olarak kurulur. Bildirim arka ucu, D-Bus arayüzleri ve bildirim geçmişi KDE'daki gibi kalır; açılır bildirim
+penceresi onaylı **N1 · Ro kart** görünümünü kullanır.
 
 Fedora'nın `plasma-workspace` paketini değiştirmez; yanına kendi eklentisini kurar.
 
@@ -18,8 +18,9 @@ katkıcıları) türetilir. KDE telif ve lisans başlıkları korunur; Ro-ASD de
 | Yama | Ne yapar |
 |---|---|
 | `0001-notifications-ro-plugin-id` | Uygulamayı `org.ro.notifications` kimliğiyle kurar: hedef adı, `metadata.json` içindeki `Id` ve görünen ad (`Ro Notifications`, `Ro Bildirimleri`), QML `import plasma.applet.org.ro.notifications` yolları. Çeviri alanı `plasma_applet_org.kde.plasma.notifications` olarak kalır; Fedora'nın `.mo` çevirileri yüklenmeye devam eder |
+| `0002-notifications-ro-popup-design` | Açılır bildirimleri onaylı **N1 · Ro kart** görünümüne geçirir: solda yuvarlatılmış uygulama simgesi kutusu, sağda uygulama adı ve göreli zaman ile ince bir kapat düğmesi, kalın başlık, ikincil renkte gövde, dolgulu birincil eylemli hap düğmeler. Önemli bildirimde simge kutusu `negativeBackgroundColor` ile renklenir; KDE'nin dikey kritik şeridi ve süre çizgisi kaldırılır. Süre davranışı, bildirim arka ucu ve geçmiş görünümü değişmez |
 
-Bildirim çizimi, bildirim arka ucu, D-Bus arayüzleri ve kısayollar değişmez. `X-Plasma-NotificationAreaCategory`
+Bildirim geçmişi, bildirim arka ucu, D-Bus arayüzleri ve kısayollar değişmez. `X-Plasma-NotificationAreaCategory`
 korunur, böylece sistem tepsisi uygulamayı barındırabilir.
 
 ## Neden ayrı bir eklenti?

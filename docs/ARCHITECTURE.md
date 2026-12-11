@@ -3,18 +3,20 @@
 ## Purpose
 
 Ro-KDE-Plasma-Workspace keeps the Plasma-side changes for the Ro-ASD notifications applet that cannot be expressed through
-configuration. Today that is one thing: KDE Plasma's notifications applet from `plasma-workspace` 6.8.4
-(`applets/notifications`) is built and installed under its own plugin id `org.ro.notifications`, next to Fedora's
-`org.kde.plasma.notifications`.
+configuration: KDE Plasma's notifications applet from `plasma-workspace` 6.8.4 (`applets/notifications`) is built and
+installed under its own plugin id `org.ro.notifications`, next to Fedora's `org.kde.plasma.notifications`, and its popup
+uses the approved "N1 · Ro kart" design.
 
-There is no visual change yet. The notification popup design (N1) is a later task.
+The notification backend, the D-Bus interfaces and the history view stay upstream. The popup design is a QML patch on the
+popup delegate; shared components get popup-only flags (`roCard` on the action row and its loader) that the history
+delegates leave at their default `false`.
 
 ## Where each property lives
 
 | Property | Owner | How |
 |---|---|---|
 | Panel placement, Plasma style, colours, theme files | Ro-Theme | Plasma configuration and theme packages |
-| Notification popup design (N1) | **later task** in this repository | future patch on `applets/notifications` |
+| Notification popup design (N1) | **this repository** | patch 0002 on the popup delegate of `applets/notifications` |
 | Applet identity `org.ro.notifications` | **this repository** | patch 0001 |
 | Standalone build of one applet | **this repository** | `packaging/fedora/standalone-CMakeLists.txt` |
 | Qt widget style | Ro-Style | Qt widget style |
@@ -46,5 +48,5 @@ package requires `plasma-workspace` of the same major.minor series so the ABI of
 
 ## Out of scope
 
-The N1 popup design (next task), Ro-Theme, Ro-Infrastructure registration, and the rest of `plasma-workspace`
-(shell, runners, other applets).
+Out of scope: Ro-Theme, Ro-Infrastructure registration, the notification history design, and the rest of
+`plasma-workspace` (shell, runners, other applets).
