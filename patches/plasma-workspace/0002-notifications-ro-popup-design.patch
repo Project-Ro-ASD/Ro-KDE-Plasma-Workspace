@@ -233,10 +233,10 @@ index 6d162ff..45789a3 100644
                      : "";
              }
 diff --git a/applets/notifications/components/Icon.qml b/applets/notifications/components/Icon.qml
-index a50004c..c0d7a80 100644
+index a50004c..4bedc24 100644
 --- a/applets/notifications/components/Icon.qml
 +++ b/applets/notifications/components/Icon.qml
-@@ -19,10 +19,15 @@ Kirigami.Icon {
+@@ -19,12 +19,18 @@ Kirigami.Icon {
      property ModelInterface modelInterface
      readonly property bool dragging: (jobIconLoader.item as JobIconItem)?.dragging ?? false
  
@@ -251,10 +251,14 @@ index a50004c..c0d7a80 100644
 +        ? (modelInterface.icon || modelInterface.applicationIconSource)
 +        : (modelInterface.icon !== modelInterface.applicationIconSource ? modelInterface.icon : null)
      // don't show two identical icons
-     visible: valid || ((jobIconLoader.item as JobIconItem)?.shown ?? false)
+-    visible: valid || ((jobIconLoader.item as JobIconItem)?.shown ?? false)
++    readonly property bool shown: valid || ((jobIconLoader.item as JobIconItem)?.shown ?? false)
++    visible: shown
+ 
+     smooth: true
  
 diff --git a/applets/notifications/delegates/DelegatePopup.qml b/applets/notifications/delegates/DelegatePopup.qml
-index 7780fdd..4c388e8 100644
+index 7780fdd..4a80dce 100644
 --- a/applets/notifications/delegates/DelegatePopup.qml
 +++ b/applets/notifications/delegates/DelegatePopup.qml
 @@ -9,12 +9,10 @@ import QtQuick
@@ -319,7 +323,7 @@ index 7780fdd..4c388e8 100644
 +        implicitHeight: implicitWidth
 +        radius: Kirigami.Units.cornerRadius * 1.5
 +        color: delegateRoot.critical ? Kirigami.Theme.negativeBackgroundColor : Kirigami.Theme.alternateBackgroundColor
-+        visible: icon.visible
++        visible: icon.shown
 +
 +        Components.Icon {
 +            id: icon
@@ -507,7 +511,7 @@ index 7780fdd..4c388e8 100644
 +
 +                Components.Body {
 +                    id: bodyLabel
-+                    width: scroll.width - scroll.PlasmaComponents3.ScrollBar.vertical.width
++                    width: scroll.width > 0 ? scroll.width - scroll.PlasmaComponents3.ScrollBar.vertical.width : delegateRoot.textPreferredWidth
 +                    color: Kirigami.Theme.disabledTextColor
 +                    modelInterface: delegateRoot.modelInterface
 +                    Accessible.ignored: true // ignore HTML body in favor of Accessible.description on delegateRoot
@@ -535,7 +539,7 @@ index 7780fdd..4c388e8 100644
  }
 -
 diff --git a/applets/notifications/global/Globals.qml b/applets/notifications/global/Globals.qml
-index 2708275..a606292 100644
+index 2708275..ca4f69a 100644
 --- a/applets/notifications/global/Globals.qml
 +++ b/applets/notifications/global/Globals.qml
 @@ -393,21 +393,21 @@ QtObject {
@@ -580,7 +584,16 @@ index 2708275..a606292 100644
              }
              // popup width is fixed
 -            onHeightChanged: globals.positionPopups()
-+            onStackHeightChanged: globals.positionPopups()
++            onStackHeightChanged: globals.repositionTimer.restart()
  
              Component.onCompleted: {
                  if (globals.inhibited) {
+@@ -739,7 +739,7 @@ QtObject {
+ 
+     // Normally popups are repositioned through Qt.callLater but in case of e.g. screen geometry changes we want to compress that
+     property Timer repositionTimer: Timer {
+-        interval: 250
++        interval: 50
+         onTriggered: globals.positionPopups()
+     }
+ 
