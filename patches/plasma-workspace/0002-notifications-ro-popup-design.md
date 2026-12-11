@@ -6,8 +6,9 @@
 - Affected upstream files:
   - applets/notifications/delegates/DelegatePopup.qml (popup card layout, timeout line and critical stripe removed)
   - applets/notifications/components/HeadingButtons.qml (age text exposed, popup flags, no separate age label)
-  - applets/notifications/NotificationPopup.qml (popup delegate has no own top/bottom padding, popup height equals its content)
-  - applets/notifications/components/ActionContainer.qml (left-aligned, text-sized action buttons, popup flag)
+  - applets/notifications/NotificationPopup.qml (popup height is the card content height; the card covers the window paddings; exposes `stackHeight`)
+  - applets/notifications/global/Globals.qml (popups are stacked by `stackHeight` instead of the window height, so all gaps are equal)
+  - applets/notifications/components/ActionContainer.qml (popup action buttons with explicit filled/flat background and DemiBold label, left-aligned and text-sized; history buttons unchanged)
   - applets/notifications/components/FooterLoader.qml (passes the popup flag to the actions)
   - applets/notifications/components/Icon.qml (falls back to the application icon in the popup tile)
 - Layer: QML of the notification popup only (no notification backend, D-Bus or C++ is touched). The shared components get

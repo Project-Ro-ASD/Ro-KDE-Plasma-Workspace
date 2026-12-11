@@ -1,8 +1,27 @@
 diff --git a/applets/notifications/NotificationPopup.qml b/applets/notifications/NotificationPopup.qml
-index 2fecdbe..0304150 100644
+index 2fecdbe..0d2eada 100644
 --- a/applets/notifications/NotificationPopup.qml
 +++ b/applets/notifications/NotificationPopup.qml
-@@ -125,6 +125,9 @@ NotificationsApplet.NotificationWindow {
+@@ -54,7 +54,10 @@ NotificationsApplet.NotificationWindow {
+ 
+     visible: false
+ 
+-    height: mainItem.implicitHeight + topPadding + bottomPadding
++    // Height the popup really needs: the card content only
++    readonly property real stackHeight: Math.ceil(notificationItem.implicitHeight)
++
++    height: stackHeight
+     width: mainItem.implicitWidth + leftPadding + rightPadding
+ 
+     mainItem: KQuickAddons.MouseEventListener {
+@@ -121,10 +124,15 @@ NotificationsApplet.NotificationWindow {
+         DraggableDelegate {
+             anchors {
+                 fill: parent
+-                topMargin: notificationPopup.modelInterface.closable || notificationPopup.modelInterface.dismissable || notificationPopup.modelInterface.configurable ? -notificationPopup.topPadding : 0
++                // The card draws its own padding, so it also covers the window paddings
++                topMargin: -notificationPopup.topPadding
++                bottomMargin: -notificationPopup.bottomPadding
              }
              leftPadding: 0
              rightPadding: 0
@@ -13,7 +32,7 @@ index 2fecdbe..0304150 100644
              draggable: notificationItem.modelInterface.notificationType != NotificationManager.Notifications.JobType
              onDismissRequested: NotificationsApplet.Globals.popupNotificationsModel.close(NotificationsApplet.Globals.popupNotificationsModel.index(notificationItem.modelInterface.index, 0))
 diff --git a/applets/notifications/components/ActionContainer.qml b/applets/notifications/components/ActionContainer.qml
-index a9b26eb..920a768 100644
+index a9b26eb..f1d368e 100644
 --- a/applets/notifications/components/ActionContainer.qml
 +++ b/applets/notifications/components/ActionContainer.qml
 @@ -17,6 +17,9 @@ PlasmaComponents3.StackView {
@@ -40,52 +59,107 @@ index a9b26eb..920a768 100644
          }
  
          Repeater {
-@@ -111,13 +115,29 @@ PlasmaComponents3.StackView {
-                 required property int index
-                 required property string label
-                 required property string actionName
--                Layout.fillWidth: true
-+                // Popup: left-aligned buttons sized to their text; history: upstream layout
-+                Layout.fillWidth: !actionContainer.roCard
-                 Layout.maximumWidth: implicitWidth
--                Layout.leftMargin: index > 0 ? Kirigami.Units.smallSpacing : 0
-+                Layout.leftMargin: !actionContainer.roCard && index > 0 ? Kirigami.Units.smallSpacing : 0
- 
--                flat: false
-+                // No outlines in the popup: it draws a plain filled background itself
-+                flat: !actionContainer.roCard
-                 // why does it spit "cannot assign undefined to string" when a notification becomes expired?
-                 text: label || ""
-+                font.weight: actionContainer.roCard ? Font.DemiBold : Font.Normal
-+
-+                // In the popup the first action is the default one: highlight fill with highlighted text
-+                // (Selection colour set), the others are neutral (Button colour set)
-+                Kirigami.Theme.inherit: !actionContainer.roCard
-+                Kirigami.Theme.colorSet: actionContainer.roCard && index === 0 ? Kirigami.Theme.Selection : Kirigami.Theme.Button
-+
-+                Rectangle {
-+                    z: -1
-+                    anchors.fill: parent
-+                    radius: Kirigami.Units.cornerRadius * 1.5
-+                    visible: actionContainer.roCard
-+                    color: index === 0 ? Kirigami.Theme.highlightColor : Kirigami.Theme.backgroundColor
-+                }
- 
-                 onClicked: {
-                     if (actionName === "inline-reply") {
-@@ -129,6 +149,12 @@ PlasmaComponents3.StackView {
-                 }
+@@ -107,27 +111,80 @@ PlasmaComponents3.StackView {
+                 return buttons;
              }
-         }
+ 
+-            PlasmaComponents3.ToolButton {
+-                required property int index
+-                required property string label
+-                required property string actionName
+-                Layout.fillWidth: true
+-                Layout.maximumWidth: implicitWidth
+-                Layout.leftMargin: index > 0 ? Kirigami.Units.smallSpacing : 0
+-
+-                flat: false
+-                // why does it spit "cannot assign undefined to string" when a notification becomes expired?
+-                text: label || ""
+-
+-                onClicked: {
+-                    if (actionName === "inline-reply") {
+-                        actionContainer.beginReply();
+-                        return;
+-                    }
+-
+-                    actionContainer.modelInterface.actionInvoked(actionName);
+-                }
++            delegate: actionContainer.roCard ? popupButtonComponent : historyButtonComponent
++        }
 +
 +        // Pushes the popup buttons to the left
 +        Item {
 +            Layout.fillWidth: true
++            Layout.fillHeight: false
 +            visible: actionContainer.roCard
 +        }
++    }
++
++    function invokeAction(actionName: string): void {
++        if (actionName === "inline-reply") {
++            actionContainer.beginReply();
++            return;
++        }
++
++        actionContainer.modelInterface.actionInvoked(actionName);
++    }
++
++    // Upstream look, used by the history
++    Component {
++        id: historyButtonComponent
++        PlasmaComponents3.ToolButton {
++            required property int index
++            required property string label
++            required property string actionName
++            Layout.fillWidth: true
++            Layout.maximumWidth: implicitWidth
++            Layout.leftMargin: index > 0 ? Kirigami.Units.smallSpacing : 0
++
++            flat: false
++            // why does it spit "cannot assign undefined to string" when a notification becomes expired?
++            text: label || ""
++
++            onClicked: actionContainer.invokeAction(actionName)
++        }
++    }
++
++    // Popup look: the first (default) action is filled with the highlight colour,
++    // the others have a flat background from the Button colour set. No outlines.
++    Component {
++        id: popupButtonComponent
++        PlasmaComponents3.ToolButton {
++            id: popupButton
++            required property int index
++            required property string label
++            required property string actionName
++
++            // Sized to the text, never stretched
++            Layout.fillWidth: false
++            Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
++
++            flat: true
++            text: label || ""
++
++            Kirigami.Theme.inherit: false
++            Kirigami.Theme.colorSet: Kirigami.Theme.Button
++
++            background: Rectangle {
++                radius: Kirigami.Units.cornerRadius
++                color: popupButton.index === 0 ? Kirigami.Theme.highlightColor : Kirigami.Theme.backgroundColor
+             }
++
++            contentItem: PlasmaComponents3.Label {
++                text: popupButton.text
++                color: popupButton.index === 0 ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
++                font.weight: Font.DemiBold
++                horizontalAlignment: Text.AlignHCenter
++                verticalAlignment: Text.AlignVCenter
++                elide: Text.ElideRight
++            }
++
++            onClicked: actionContainer.invokeAction(actionName)
+         }
      }
  
-     Component {
 diff --git a/applets/notifications/components/FooterLoader.qml b/applets/notifications/components/FooterLoader.qml
 index dd3c1a8..489a643 100644
 --- a/applets/notifications/components/FooterLoader.qml
@@ -166,7 +240,7 @@ index a50004c..c0d7a80 100644
      visible: valid || ((jobIconLoader.item as JobIconItem)?.shown ?? false)
  
 diff --git a/applets/notifications/delegates/DelegatePopup.qml b/applets/notifications/delegates/DelegatePopup.qml
-index 7780fdd..a78d9a3 100644
+index 7780fdd..b6be382 100644
 --- a/applets/notifications/delegates/DelegatePopup.qml
 +++ b/applets/notifications/delegates/DelegatePopup.qml
 @@ -9,12 +9,10 @@ import QtQuick
@@ -182,7 +256,7 @@ index 7780fdd..a78d9a3 100644
  
  import "../components" as Components
  
-@@ -27,147 +25,132 @@ BaseDelegate {
+@@ -27,147 +25,134 @@ BaseDelegate {
      body: bodyLabel
      icon: icon
      footer: footerLoader.item as Item
@@ -328,7 +402,9 @@ index 7780fdd..a78d9a3 100644
 -        modelInterface: delegateRoot.modelInterface
 +        Components.Summary {
 +            Layout.fillWidth: true
++            // Bold and a little larger than the body (set last so nothing in Summary overrides it)
 +            font.weight: Font.DemiBold
++            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.1
 +            modelInterface: delegateRoot.modelInterface
  
 -        KQuickControlsAddons.MouseEventListener {
@@ -437,3 +513,53 @@ index 7780fdd..a78d9a3 100644
      }
  }
 -
+diff --git a/applets/notifications/global/Globals.qml b/applets/notifications/global/Globals.qml
+index 2708275..a606292 100644
+--- a/applets/notifications/global/Globals.qml
++++ b/applets/notifications/global/Globals.qml
+@@ -393,21 +393,21 @@ QtObject {
+                 // We want to calculate the new position based on its original target position to avoid positioning it and then
+                 // positioning it again, hence the temporary Qt.rect with explicit "y" and not just the popup as a whole
+                 if (obstructingDialog && obstructingDialog.visible
+-                        && rectIntersect(obstructingDialog, Qt.rect(popup.x, y, popup.width, popup.height))) {
++                        && rectIntersect(obstructingDialog, Qt.rect(popup.x, y, popup.width, popup.stackHeight))) {
+                     y = obstructingDialog.y + obstructingDialog.height + popupEdgeDistance;
+                 }
+                 popup.y = y;
+                 // If the popup isn't ready yet, ignore its occupied space for now.
+                 // We'll reposition everything in onHeightChanged eventually.
+-                y += popup.height + (popup.height > 0 ? popupSpacing : 0);
++                y += popup.stackHeight + (popup.stackHeight > 0 ? popupSpacing : 0);
+             } else {
+-                y -= popup.height;
++                y -= popup.stackHeight;
+                 if (obstructingDialog && obstructingDialog.visible
+-                        && rectIntersect(obstructingDialog, Qt.rect(popup.x, y, popup.width, popup.height))) {
+-                    y = obstructingDialog.y - popup.height - popupEdgeDistance;
++                        && rectIntersect(obstructingDialog, Qt.rect(popup.x, y, popup.width, popup.stackHeight))) {
++                    y = obstructingDialog.y - popup.stackHeight - popupEdgeDistance;
+                 }
+                 popup.y = y;
+-                if (popup.height > 0) {
++                if (popup.stackHeight > 0) {
+                     y -= popupSpacing;
+                 }
+             }
+@@ -416,7 +416,7 @@ QtObject {
+             var visible = true;
+             if (i > 0) { // however always show at least one popup
+                 if (effectivePopupLocation & Qt.AlignTop) {
+-                    visible = (popup.y + popup.height < screenRect.y + (screenRect.height * popupMaximumScreenFill));
++                    visible = (popup.y + popup.stackHeight < screenRect.y + (screenRect.height * popupMaximumScreenFill));
+                 } else {
+                     visible = (popup.y > screenRect.y + (screenRect.height * (1 - popupMaximumScreenFill)));
+                 }
+@@ -682,7 +682,7 @@ QtObject {
+                 }
+             }
+             // popup width is fixed
+-            onHeightChanged: globals.positionPopups()
++            onStackHeightChanged: globals.positionPopups()
+ 
+             Component.onCompleted: {
+                 if (globals.inhibited) {
