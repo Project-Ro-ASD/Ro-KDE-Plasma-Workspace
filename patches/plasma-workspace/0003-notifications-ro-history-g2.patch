@@ -1,5 +1,5 @@
 diff --git a/applets/notifications/FullRepresentation.qml b/applets/notifications/FullRepresentation.qml
-index 1d66cdb..2781203 100644
+index 1d66cdb..6b19054 100644
 --- a/applets/notifications/FullRepresentation.qml
 +++ b/applets/notifications/FullRepresentation.qml
 @@ -37,7 +37,7 @@ PlasmaExtras.Representation {
@@ -11,7 +11,7 @@ index 1d66cdb..2781203 100644
      Layout.preferredHeight: Kirigami.Units.gridUnit * 24
      Layout.maximumWidth: Kirigami.Units.gridUnit * 80
      Layout.maximumHeight: Kirigami.Units.gridUnit * 40
-@@ -62,18 +62,46 @@ PlasmaExtras.Representation {
+@@ -62,18 +62,73 @@ PlasmaExtras.Representation {
          }
      }
  
@@ -41,29 +41,56 @@ index 1d66cdb..2781203 100644
                  fill: parent
 -                leftMargin: Kirigami.Units.smallSpacing
 +                margins: Kirigami.Units.largeSpacing
++            }
++            spacing: Kirigami.Units.smallSpacing
++
++            TextMetrics {
++                id: titleMetrics
++                font: titleLabel.font
++                text: titleLabel.text
++            }
++            TextMetrics {
++                id: dndMetrics
++                font: Kirigami.Theme.smallFont
++                text: dndCheck.text
++            }
++            TextMetrics {
++                id: clearMetrics
++                font.pointSize: Kirigami.Theme.smallFont.pointSize
++                font.weight: Font.DemiBold
++                text: fullRepresentationRoot.clearHistoryAction.text
              }
 -            id: header
 -            spacing: 0
-+            spacing: Kirigami.Units.smallSpacing
  
              RowLayout {
++                id: headerRow
                  Layout.fillWidth: true
 -                spacing: 0
 +                spacing: Kirigami.Units.smallSpacing
 +
++                readonly property real baseControlsWidth: Kirigami.Units.iconSizes.small
++                    + dndCheck.indicator.width
++                    + configureButton.implicitWidth
++                    + Kirigami.Units.smallSpacing * 6
++                readonly property bool showDndText: width >= (titleMetrics.width + baseControlsWidth + dndMetrics.width + clearMetrics.width + Kirigami.Units.largeSpacing * 2 + Kirigami.Units.smallSpacing * 2)
++                readonly property bool showClearText: width >= (titleMetrics.width + baseControlsWidth + clearMetrics.width + Kirigami.Units.largeSpacing * 2)
++
 +                Kirigami.Heading {
++                    id: titleLabel
 +                    Layout.fillWidth: true
++                    Layout.minimumWidth: implicitWidth
 +                    level: 4
-+                    text: i18n("Notifications")
++                    text: Plasmoid.title
 +                    color: fullRepresentationRoot.headerTextColor
 +                    font.weight: Font.DemiBold
 +                    textFormat: Text.PlainText
-+                    elide: Text.ElideRight
++                    elide: Text.ElideNone
 +                }
  
                  PlasmaComponents3.Switch {
                      id: dndCheck
-@@ -83,6 +111,39 @@ PlasmaExtras.Representation {
+@@ -83,6 +138,63 @@ PlasmaExtras.Representation {
                      checkable: true
                      checked: Notifications.Globals.inhibited
  
@@ -91,19 +118,43 @@ index 1d66cdb..2781203 100644
 +                        }
 +                    }
 +
-+                    contentItem: PlasmaComponents3.Label {
++                    contentItem: RowLayout {
++                        spacing: Kirigami.Units.smallSpacing
++                        Item {
++                            Layout.preferredWidth: dndBell.implicitWidth
++                            Layout.preferredHeight: dndBell.implicitHeight
++                            visible: !headerRow.showDndText
++                            Kirigami.Icon {
++                                id: dndBell
++                                implicitWidth: Kirigami.Units.iconSizes.small
++                                implicitHeight: Kirigami.Units.iconSizes.small
++                                source: "notifications-disabled"
++                                color: fullRepresentationRoot.headerTextColor
++                                isMask: true
++                            }
++                        }
++                        PlasmaComponents3.Label {
++                            visible: headerRow.showDndText
++                            text: dndCheck.text
++                            color: fullRepresentationRoot.headerTextColor
++                            opacity: 0.9
++                            font: Kirigami.Theme.smallFont
++                            verticalAlignment: Text.AlignVCenter
++                        }
++                        Item {
++                            implicitWidth: dndCheck.indicator.width + dndCheck.spacing
++                        }
++                    }
++
++                    PlasmaComponents3.ToolTip {
 +                        text: dndCheck.text
-+                        color: fullRepresentationRoot.headerTextColor
-+                        opacity: 0.9
-+                        font: Kirigami.Theme.smallFont
-+                        verticalAlignment: Text.AlignVCenter
-+                        rightPadding: dndCheck.indicator.width + dndCheck.spacing
++                        enabled: !headerRow.showDndText
 +                    }
 +
                      Accessible.onPressAction: if (Notifications.Globals.inhibited) {
                          Notifications.Globals.revokeInhibitions();
                      } else {
-@@ -110,7 +171,6 @@ PlasmaExtras.Representation {
+@@ -110,7 +222,6 @@ PlasmaExtras.Representation {
                          }
                      }
  
@@ -111,7 +162,7 @@ index 1d66cdb..2781203 100644
                      PlasmaExtras.ModelContextMenu {
                          id: dndMenu
                          property date date
-@@ -178,18 +238,67 @@ PlasmaExtras.Representation {
+@@ -178,18 +289,86 @@ PlasmaExtras.Representation {
                      }
                  }
  
@@ -128,26 +179,45 @@ index 1d66cdb..2781203 100644
                      enabled: fullRepresentationRoot.clearHistoryAction.visible
                      onClicked: fullRepresentationRoot.clearHistoryAction.trigger()
  
-+                    leftPadding: Kirigami.Units.largeSpacing
-+                    rightPadding: Kirigami.Units.largeSpacing
++                    leftPadding: headerRow.showClearText ? Kirigami.Units.largeSpacing : Kirigami.Units.smallSpacing
++                    rightPadding: headerRow.showClearText ? Kirigami.Units.largeSpacing : Kirigami.Units.smallSpacing
 +                    topPadding: Kirigami.Units.smallSpacing
 +                    bottomPadding: Kirigami.Units.smallSpacing
 +                    implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
 +                    implicitHeight: contentItem.implicitHeight + topPadding + bottomPadding
 +
 +                    background: Rectangle {
-+                        radius: height / 2
++                        radius: headerRow.showClearText ? height / 2 : Kirigami.Units.cornerRadius
 +                        color: fullRepresentationRoot.headerPillColor
 +                        opacity: clearButton.enabled ? (clearButton.hovered ? 0.9 : 1.0) : 0.45
 +                    }
 +
-+                    contentItem: PlasmaComponents3.Label {
-+                        text: fullRepresentationRoot.clearHistoryAction.text
-+                        color: fullRepresentationRoot.headerTextColor
-+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
-+                        font.weight: Font.DemiBold
-+                        horizontalAlignment: Text.AlignHCenter
-+                        verticalAlignment: Text.AlignVCenter
++                    contentItem: Item {
++                        implicitWidth: headerRow.showClearText ? clearLabel.implicitWidth : clearIcon.implicitWidth
++                        implicitHeight: Math.max(clearLabel.implicitHeight, clearIcon.implicitHeight)
++
++                        PlasmaComponents3.Label {
++                            id: clearLabel
++                            anchors.centerIn: parent
++                            visible: headerRow.showClearText
++                            text: fullRepresentationRoot.clearHistoryAction.text
++                            color: fullRepresentationRoot.headerTextColor
++                            font.pointSize: Kirigami.Theme.smallFont.pointSize
++                            font.weight: Font.DemiBold
++                            horizontalAlignment: Text.AlignHCenter
++                            verticalAlignment: Text.AlignVCenter
++                        }
++
++                        Kirigami.Icon {
++                            id: clearIcon
++                            anchors.centerIn: parent
++                            visible: !headerRow.showClearText
++                            implicitWidth: Kirigami.Units.iconSizes.small
++                            implicitHeight: Kirigami.Units.iconSizes.small
++                            source: "edit-clear-history"
++                            color: fullRepresentationRoot.headerTextColor
++                            isMask: true
++                        }
 +                    }
 +
 +                    PlasmaComponents3.ToolTip {
@@ -186,7 +256,7 @@ index 1d66cdb..2781203 100644
                      PlasmaComponents3.ToolTip {
                          text: parent.Accessible.name
                      }
-@@ -197,9 +306,10 @@ PlasmaExtras.Representation {
+@@ -197,9 +376,10 @@ PlasmaExtras.Representation {
              }
  
              PlasmaExtras.DescriptiveLabel {
@@ -199,7 +269,7 @@ index 1d66cdb..2781203 100644
                  wrapMode: Text.WordWrap
                  textFormat: Text.PlainText
                  text: {
-@@ -270,9 +380,9 @@ PlasmaExtras.Representation {
+@@ -270,9 +450,9 @@ PlasmaExtras.Representation {
              model: fullRepresentationRoot.appletInterface.expanded ? fullRepresentationRoot.historyModel : null
              currentIndex: -1
  
@@ -212,7 +282,7 @@ index 1d66cdb..2781203 100644
  
              KeyNavigation.up: dndCheck
  
-@@ -342,31 +452,13 @@ PlasmaExtras.Representation {
+@@ -342,31 +522,13 @@ PlasmaExtras.Representation {
                  prefix: "pressed"
              }
  
@@ -248,7 +318,7 @@ index 1d66cdb..2781203 100644
                  opacity: 0
  
                  required property int index
-@@ -462,8 +554,12 @@ PlasmaExtras.Representation {
+@@ -462,8 +624,12 @@ PlasmaExtras.Representation {
  
                  onDismissRequested: fullRepresentationRoot.historyModel.close(fullRepresentationRoot.historyModel.index(index, 0));
  
@@ -263,7 +333,7 @@ index 1d66cdb..2781203 100644
  
                      sourceComponent: {
                          if (delegate.isGroup) {
-@@ -582,19 +678,65 @@ PlasmaExtras.Representation {
+@@ -582,19 +748,65 @@ PlasmaExtras.Representation {
  
                      Component {
                          id: groupDelegate
@@ -340,7 +410,7 @@ index 1d66cdb..2781203 100644
                          }
                      }
                      Component {
-@@ -626,6 +768,12 @@ PlasmaExtras.Representation {
+@@ -626,6 +838,12 @@ PlasmaExtras.Representation {
                          }
                      }
                  }
