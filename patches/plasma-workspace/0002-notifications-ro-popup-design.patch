@@ -1,5 +1,5 @@
 diff --git a/applets/notifications/NotificationPopup.qml b/applets/notifications/NotificationPopup.qml
-index 2fecdbe..0d2eada 100644
+index 2fecdbe..aff706d 100644
 --- a/applets/notifications/NotificationPopup.qml
 +++ b/applets/notifications/NotificationPopup.qml
 @@ -54,7 +54,10 @@ NotificationsApplet.NotificationWindow {
@@ -8,7 +8,7 @@ index 2fecdbe..0d2eada 100644
  
 -    height: mainItem.implicitHeight + topPadding + bottomPadding
 +    // Height the popup really needs: the card content only
-+    readonly property real stackHeight: Math.ceil(notificationItem.implicitHeight)
++    readonly property real stackHeight: Math.ceil(Math.min(notificationItem.implicitHeight, notificationItem.contentHeight))
 +
 +    height: stackHeight
      width: mainItem.implicitWidth + leftPadding + rightPadding
@@ -32,7 +32,7 @@ index 2fecdbe..0d2eada 100644
              draggable: notificationItem.modelInterface.notificationType != NotificationManager.Notifications.JobType
              onDismissRequested: NotificationsApplet.Globals.popupNotificationsModel.close(NotificationsApplet.Globals.popupNotificationsModel.index(notificationItem.modelInterface.index, 0))
 diff --git a/applets/notifications/components/ActionContainer.qml b/applets/notifications/components/ActionContainer.qml
-index a9b26eb..f1d368e 100644
+index a9b26eb..3209152 100644
 --- a/applets/notifications/components/ActionContainer.qml
 +++ b/applets/notifications/components/ActionContainer.qml
 @@ -17,6 +17,9 @@ PlasmaComponents3.StackView {
@@ -59,7 +59,7 @@ index a9b26eb..f1d368e 100644
          }
  
          Repeater {
-@@ -107,27 +111,80 @@ PlasmaComponents3.StackView {
+@@ -107,27 +111,94 @@ PlasmaComponents3.StackView {
                  return buttons;
              }
  
@@ -139,12 +139,26 @@ index a9b26eb..f1d368e 100644
 +            flat: true
 +            text: label || ""
 +
-+            Kirigami.Theme.inherit: false
-+            Kirigami.Theme.colorSet: Kirigami.Theme.Button
++            // Mock .btn: padding 6px 14px
++            leftPadding: Kirigami.Units.largeSpacing
++            rightPadding: Kirigami.Units.largeSpacing
++            topPadding: Kirigami.Units.smallSpacing
++            bottomPadding: Kirigami.Units.smallSpacing
++            implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
++            implicitHeight: contentItem.implicitHeight + topPadding + bottomPadding
 +
 +            background: Rectangle {
++                // Window colour set = the colours of the card itself
++                Kirigami.Theme.inherit: false
++                Kirigami.Theme.colorSet: Kirigami.Theme.Window
++
++                implicitWidth: popupButton.implicitWidth
++                implicitHeight: popupButton.implicitHeight
 +                radius: Kirigami.Units.cornerRadius
-+                color: popupButton.index === 0 ? Kirigami.Theme.highlightColor : Kirigami.Theme.backgroundColor
++                // Default action: highlight fill; others: the card colour tinted towards the text colour
++                color: popupButton.index === 0
++                    ? Kirigami.Theme.highlightColor
++                    : Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.textColor, 0.10))
              }
 +
 +            contentItem: PlasmaComponents3.Label {
@@ -240,7 +254,7 @@ index a50004c..c0d7a80 100644
      visible: valid || ((jobIconLoader.item as JobIconItem)?.shown ?? false)
  
 diff --git a/applets/notifications/delegates/DelegatePopup.qml b/applets/notifications/delegates/DelegatePopup.qml
-index 7780fdd..b6be382 100644
+index 7780fdd..4c388e8 100644
 --- a/applets/notifications/delegates/DelegatePopup.qml
 +++ b/applets/notifications/delegates/DelegatePopup.qml
 @@ -9,12 +9,10 @@ import QtQuick
@@ -256,7 +270,7 @@ index 7780fdd..b6be382 100644
  
  import "../components" as Components
  
-@@ -27,147 +25,134 @@ BaseDelegate {
+@@ -27,147 +25,142 @@ BaseDelegate {
      body: bodyLabel
      icon: icon
      footer: footerLoader.item as Item
@@ -268,7 +282,10 @@ index 7780fdd..b6be382 100644
      Accessible.role: Accessible.Notification
  
 -    readonly property int __firstColumn: modelInterface.urgency === NotificationManager.Notifications.CriticalUrgency ? 1 : 0
-+    readonly property bool critical: modelInterface.urgency === NotificationManager.Notifications.CriticalUrgency
++    // Height of the card as it is really laid out (bottom of the lowest visible element plus padding)
++    readonly property real contentHeight: Math.max(iconContainer.visible ? iconContainer.y + iconContainer.height : 0,
++                                                   textColumn.y + textColumn.childrenRect.y + textColumn.childrenRect.height)
++                                          + Kirigami.Units.largeSpacing
  
 -    PlasmaExtras.PlasmoidHeading {
 -        id: heading
@@ -283,7 +300,8 @@ index 7780fdd..b6be382 100644
 -        // HACK PlasmoidHeading is a QQC2 Control which accepts left mouse button by default,
 -        // which breaks the popup default action mouse handler, cf. QTBUG-89785
 -        Component.onCompleted: Notifications.InputDisabler.makeTransparentForInput(this)
--
++    readonly property bool critical: modelInterface.urgency === NotificationManager.Notifications.CriticalUrgency
+ 
 -        contentItem: Components.NotificationHeader {
 +    // Rounded app icon tile on the left
 +    Rectangle {
@@ -318,10 +336,7 @@ index 7780fdd..b6be382 100644
  
 -    // Horizontal timeout indicator
 -    Item {
-+    ColumnLayout {
-+        Layout.row: 0
-+        Layout.column: 1
-         Layout.fillWidth: true
+-        Layout.fillWidth: true
 -        Layout.row: 1
 -        Layout.columnSpan: delegateRoot.__firstColumn + 2
 -        // Hug the top, left, and right
@@ -337,8 +352,13 @@ index 7780fdd..b6be382 100644
 -                if (delegateRoot.modelInterface.timeout === 0) {
 -                    return 0
 -                }
--
++    ColumnLayout {
++        id: textColumn
+ 
 -                return delegateRoot.modelInterface.remainingTime / delegateRoot.modelInterface.timeout
++        Layout.row: 0
++        Layout.column: 1
++        Layout.fillWidth: true
 +        // Inner padding of the card
 +        Layout.margins: Kirigami.Units.largeSpacing
 +        Layout.leftMargin: 0
@@ -403,7 +423,8 @@ index 7780fdd..b6be382 100644
 +        Components.Summary {
 +            Layout.fillWidth: true
 +            // Bold and a little larger than the body (set last so nothing in Summary overrides it)
-+            font.weight: Font.DemiBold
++            font.weight: Font.Bold
++            font.bold: true
 +            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.1
 +            modelInterface: delegateRoot.modelInterface
  
