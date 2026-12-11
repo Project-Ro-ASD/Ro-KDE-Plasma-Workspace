@@ -10,8 +10,8 @@
 - Layer: applet identity only (no notification backend, D-Bus or drawing code is touched)
 - Reason (Ro-ASD): the applet must be installable as its own plugin `org.ro.notifications` next to Fedora's
   `org.kde.plasma.notifications` so the Ro panel can host it without replacing any Fedora file. Only the plugin id,
-  the QML module URI and the visible name change; the translation domain stays `plasma_applet_org.kde.plasma.notifications`
-  so the .mo files shipped by Fedora's plasma-workspace keep loading, and `X-Plasma-NotificationAreaCategory` is kept so
+  the QML module URI and the visible name change; the C++ translation domain stays `plasma_applet_org.kde.plasma.notifications`
+  (QML strings use `plasma_applet_org.ro.notifications`, compiled by the spec from the upstream .po files), and `X-Plasma-NotificationAreaCategory` is kept so
   the system tray can host the applet.
 - Override considered: yes. Renaming the installed file or the plugin lookup key by configuration is not possible for a
   Plasma applet: the plugin id is the .so file name and the QML import URI is compiled into the module. A name-preserving

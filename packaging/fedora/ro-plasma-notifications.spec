@@ -22,6 +22,7 @@ Patch2:         0003-notifications-ro-history-g2.patch
 BuildRequires:  cmake
 BuildRequires:  extra-cmake-modules
 BuildRequires:  gcc-c++
+BuildRequires:  gettext
 BuildRequires:  kf6-rpm-macros
 BuildRequires:  cmake(Qt6Core)
 BuildRequires:  cmake(Qt6Gui)
@@ -50,8 +51,8 @@ The notifications applet of Ro-ASD. It is based on the Plasma notifications
 applet (applets/notifications) from plasma-workspace %{plasma_workspace_version},
 built as a separate plugin (org.ro.notifications) next to Fedora's own
 org.kde.plasma.notifications. It carries the Ro applet identity and the "N1 · Ro
-kart" popup design; the notification backend, D-Bus interfaces and the history
-view are the upstream ones. It is installed so the Ro panel can host it under
+kart" popup design and the "G2 · Lacivert başlık" history view; the
+notification backend and D-Bus interfaces are the upstream ones. It is installed so the Ro panel can host it under
 its own plugin id without replacing any Fedora file.
 
 %prep
@@ -65,8 +66,16 @@ cp %{SOURCE1} CMakeLists.txt
 
 %install
 %cmake_install
+# Plasma loads an applet's QML translations from plasma_applet_<plugin id>, so
+# KDE's translations of this applet are compiled under the Ro plugin id.
+for po in po/*/plasma_applet_org.kde.plasma.notifications.po; do
+    lang=$(basename $(dirname $po))
+    install -d %{buildroot}%{_datadir}/locale/$lang/LC_MESSAGES
+    msgfmt -o %{buildroot}%{_datadir}/locale/$lang/LC_MESSAGES/plasma_applet_org.ro.notifications.mo $po
+done
+%find_lang plasma_applet_org.ro.notifications
 
-%files
+%files -f plasma_applet_org.ro.notifications.lang
 %license LICENSES/GPL-2.0-or-later.txt LICENSES/LGPL-2.0-or-later.txt
 %{_qt6_plugindir}/plasma/applets/org.ro.notifications.so
 
@@ -82,3 +91,5 @@ cp %{SOURCE1} CMakeLists.txt
   Notifications title, Do Not Disturb switch, Clear All pill and settings
   button; compact separator-divided rows with 32 px icon tiles, group
   caption chips and thin 4 px job progress bars.
+- KDE's translations of the applet are installed under the Ro plugin id so
+  the applet's own strings are translated.

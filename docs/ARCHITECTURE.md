@@ -27,8 +27,10 @@ A Plasma applet's plugin id is the installed `.so` file name, and its QML module
 the binary. Neither can be changed by configuration. Renaming the applet in `applets/notifications/CMakeLists.txt`,
 `metadata.json` and the QML imports is therefore the smallest change that gives the applet its own identity.
 
-The translation domain stays `plasma_applet_org.kde.plasma.notifications` on purpose: Fedora's `plasma-workspace` package
-already ships the `.mo` files under that domain, so the applet keeps its translations without duplicating them.
+The C++ translation domain stays `plasma_applet_org.kde.plasma.notifications`, whose `.mo` files Fedora's
+`plasma-workspace` ships. Plasma, however, loads an applet's QML strings from `plasma_applet_<plugin id>`, so the spec
+compiles the upstream `po/*/plasma_applet_org.kde.plasma.notifications.po` files from the source archive into
+`plasma_applet_org.ro.notifications.mo`.
 `X-Plasma-NotificationAreaCategory` stays so the system tray can host the applet.
 
 ## Standalone build
