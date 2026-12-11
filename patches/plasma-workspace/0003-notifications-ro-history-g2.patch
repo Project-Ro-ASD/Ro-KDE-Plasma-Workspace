@@ -1,5 +1,5 @@
 diff --git a/applets/notifications/FullRepresentation.qml b/applets/notifications/FullRepresentation.qml
-index 1d66cdb..41421bf 100644
+index 1d66cdb..2781203 100644
 --- a/applets/notifications/FullRepresentation.qml
 +++ b/applets/notifications/FullRepresentation.qml
 @@ -37,7 +37,7 @@ PlasmaExtras.Representation {
@@ -144,7 +144,7 @@ index 1d66cdb..41421bf 100644
 +                    contentItem: PlasmaComponents3.Label {
 +                        text: fullRepresentationRoot.clearHistoryAction.text
 +                        color: fullRepresentationRoot.headerTextColor
-+                        font: Kirigami.Theme.smallFont
++                        font.pointSize: Kirigami.Theme.smallFont.pointSize
 +                        font.weight: Font.DemiBold
 +                        horizontalAlignment: Text.AlignHCenter
 +                        verticalAlignment: Text.AlignVCenter
@@ -302,7 +302,7 @@ index 1d66cdb..41421bf 100644
 +                                PlasmaComponents3.Label {
 +                                    text: delegate.applicationName + (delegate.originName ? " · " + delegate.originName : "")
 +                                    color: Kirigami.Theme.disabledTextColor
-+                                    font: Kirigami.Theme.smallFont
++                                    font.pointSize: Kirigami.Theme.smallFont.pointSize
 +                                    font.weight: Font.DemiBold
 +                                    elide: Text.ElideRight
 +                                    Layout.maximumWidth: parent.width - countChip.width - groupChevron.width - Kirigami.Units.largeSpacing * 2
@@ -320,7 +320,7 @@ index 1d66cdb..41421bf 100644
 +                                        anchors.centerIn: parent
 +                                        text: delegate.groupChildrenCount
 +                                        color: Kirigami.Theme.highlightColor
-+                                        font: Kirigami.Theme.smallFont
++                                        font.pointSize: Kirigami.Theme.smallFont.pointSize
 +                                        font.weight: Font.DemiBold
 +                                    }
 +                                }
