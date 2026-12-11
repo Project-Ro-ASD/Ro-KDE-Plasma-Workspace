@@ -2,31 +2,49 @@
 
 ## Purpose
 
-Ro-KDE-Plasma-Workspace keeps the Ro-ASD window manager differences that KWin and Aurorae cannot express through configuration. Today that is one
-behaviour: the caption of the Ro decoration themes is centred on the whole title bar (Ro-Theme-Docs WD-25).
+Ro-KDE-Plasma-Workspace keeps the Plasma-side changes for the Ro-ASD notifications applet that cannot be expressed through
+configuration. Today that is one thing: KDE Plasma's notifications applet from `plasma-workspace` 6.8.4
+(`applets/notifications`) is built and installed under its own plugin id `org.ro.notifications`, next to Fedora's
+`org.kde.plasma.notifications`.
 
-## Where each title bar property lives
+There is no visual change yet. The notification popup design (N1) is a later task.
+
+## Where each property lives
 
 | Property | Owner | How |
 |---|---|---|
-| Title bar colours, button SVGs, corner radius, title height and alignment (`TitleAlignment=Center`) | Ro-Theme | Aurorae themes RoDark / RoLight in `/usr/share/ro-aurorae/themes` |
-| Decoration plugin, buttons layout (`ButtonsOnRight=IAX`) | Ro-Theme | `/etc/xdg/kwinrc` `[org.kde.kdecoration2]` |
-| Caption centred on the whole title bar | **this repository** | patch 0001 |
-| Separate plugin `org.ro.notifications`, theme directory `ro-aurorae/themes` | **this repository** | patch 0002 |
+| Panel placement, Plasma style, colours, theme files | Ro-Theme | Plasma configuration and theme packages |
+| Notification popup design (N1) | **later task** in this repository | future patch on `applets/notifications` |
+| Applet identity `org.ro.notifications` | **this repository** | patch 0001 |
+| Standalone build of one applet | **this repository** | `packaging/fedora/standalone-CMakeLists.txt` |
+| Qt widget style | Ro-Style | Qt widget style |
 
 ## Why a patch
 
-Checked against Aurorae 6.8.4: `Decoration::updateCaption` (v2/decoration.cpp) makes the caption area the space between the left and the right
-button groups, and `Decoration::paint` aligns the text inside it. With buttons on the right only, a centred caption is therefore centred left of the
-window centre (about 42 px for three buttons). No theme or `kwinrc` key changes the area.
+A Plasma applet's plugin id is the installed `.so` file name, and its QML module URI `plasma.applet.<id>` is compiled into
+the binary. Neither can be changed by configuration. Renaming the applet in `applets/notifications/CMakeLists.txt`,
+`metadata.json` and the QML imports is therefore the smallest change that gives the applet its own identity.
+
+The translation domain stays `plasma_applet_org.kde.plasma.notifications` on purpose: Fedora's `plasma-workspace` package
+already ships the `.mo` files under that domain, so the applet keeps its translations without duplicating them.
+`X-Plasma-NotificationAreaCategory` stays so the system tray can host the applet.
+
+## Standalone build
+
+The upstream `applets/notifications/CMakeLists.txt` is written to be included from the top of the `plasma-workspace` tree.
+`packaging/fedora/standalone-CMakeLists.txt` replaces that top-level file for this package: it does the ECM/Qt6/KF6/Plasma
+setup and then `add_subdirectory(applets/notifications)` only. The spec copies it over the extracted source's
+`CMakeLists.txt` in `%prep`. Nothing else from `plasma-workspace` is built.
 
 ## Downstream model
 
-As in Ro-Style: (A) a name-preserving rebuild of Fedora `aurorae` would race Fedora updates and need a Ro-Repo override; (B) a separate plugin built
-from the same source next to Fedora's. B was chosen (patch 0002). The Ro themes move to their own directory so that the window decoration settings
-list them once (only under this plugin). If `ro-plasma-notifications` is missing while Ro-Theme points `kwinrc` at it, KWin falls back to its default
-decoration; Ro-Theme therefore requires this package.
+As with the model: Ro-KDE-KWin: (A) a name-preserving rebuild of Fedora's `plasma-workspace` would race Fedora updates and need a
+Ro-Repo override; (B) a separate plugin built from the same source next to Fedora's. B was chosen (patch 0001). The
+package requires `plasma-workspace` of the same major.minor series so the ABI of `libnotificationmanager`,
+`libplasma` and Qt matches, and installs only
+`/usr/lib64/qt6/plugins/plasma/applets/org.ro.notifications.so`.
 
 ## Out of scope
 
-KWin itself (effects, compositing, window rules), the KDE settings pages, the Aurorae v1 (QML) engine.
+The N1 popup design (next task), Ro-Theme, Ro-Infrastructure registration, and the rest of `plasma-workspace`
+(shell, runners, other applets).

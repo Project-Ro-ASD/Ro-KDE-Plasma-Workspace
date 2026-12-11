@@ -11,5 +11,5 @@
     "x86_64"
   ],
   "source_rpm": true,
-  "upstream_family": "KDE Plasma Aurorae (derived window decoration plugin)"
+  "upstream_family": "KDE Plasma notifications applet (derived)"
 }

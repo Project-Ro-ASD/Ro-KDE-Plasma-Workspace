@@ -27,16 +27,16 @@ class PatchRunnerTests(unittest.TestCase):
             repo = Path(tmp)/'repo'
             (repo/'tests').mkdir(parents=True)
             (repo/'.roasd').mkdir()
-            (repo/'patches/aurorae').mkdir(parents=True)
+            (repo/'patches/plasma-workspace').mkdir(parents=True)
             shutil.copy(ROOT/'tests/check-patches.sh', repo/'tests')
-            (repo/'patches/aurorae/0001-test.patch').write_text('test patch\n')
-            source = Path(tmp)/'aurorae'
+            (repo/'patches/plasma-workspace/0001-test.patch').write_text('test patch\n')
+            source = Path(tmp)/'plasma-workspace'
             source.mkdir()
             (source/'example').write_text('source\n')
             archive = Path(tmp)/'source.tar.xz'
             with tarfile.open(archive, 'w:xz') as tar:
-                tar.add(source, arcname='aurorae')
-            (repo/'.roasd/upstreams.json').write_text(json.dumps({'projects': {'aurorae': {
+                tar.add(source, arcname='plasma-workspace')
+            (repo/'.roasd/upstreams.json').write_text(json.dumps({'projects': {'plasma-workspace': {
                 'tarball': 'unused', 'tarball_sha256': hashlib.sha256(archive.read_bytes()).hexdigest()}}}))
             bin_dir = Path(tmp)/'bin'
             bin_dir.mkdir()

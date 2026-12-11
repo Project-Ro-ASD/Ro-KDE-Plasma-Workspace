@@ -1,8 +1,10 @@
 name: Release
 
-# Ro-Repo V2 producer release for the ro-plasma-notifications package (Ro window decoration plugin, derived from KDE Aurorae).
+# Ro-Repo V2 producer release for the ro-plasma-notifications package (Ro notifications applet, derived from KDE Plasma's
+# plasma-workspace notifications applet).
 # Based on Project-Ro-ASD/ro-Assist/.github/workflows/release.yml.
-# Tag vX.Y.Z = component version (VERSION) = RPM Version; the package is new (ro-plasma-notifications-X.Y.Z-N.fc44), it replaces no Fedora package.
+# Tag vX.Y.Z = component version (VERSION) = RPM Version; the package is new (ro-plasma-notifications-X.Y.Z-N.fc44),
+# it replaces no Fedora package.
 
 "on":
   push:
@@ -99,12 +101,14 @@ jobs:
           TOPDIR="$HOME/rpmbuild"
           mkdir -p "$TOPDIR"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
           cp packaging/fedora/ro-plasma-notifications.spec "$TOPDIR/SPECS/ro-plasma-notifications.spec"
-          cp patches/aurorae/*.patch "$TOPDIR/SOURCES/"
+          cp packaging/fedora/standalone-CMakeLists.txt "$TOPDIR/SOURCES/"
+          cp patches/plasma-workspace/*.patch "$TOPDIR/SOURCES/"
 
-          # Source0 is aurorae-%{aurorae_version}.tar.xz: expand the one macro it uses instead of reading the raw spec line
-          AURORAE_VERSION="$(awk '/^%global aurorae_version/ { print $3; exit }' packaging/fedora/ro-plasma-notifications.spec)"
-          SOURCE0="aurorae-${AURORAE_VERSION}.tar.xz"
-          SHA="$(python3 -c 'import json; print(json.load(open(".roasd/upstreams.json"))["projects"]["aurorae"]["tarball_sha256"])')"
+          # Source0 is plasma-workspace-%{plasma_workspace_version}.tar.xz: expand the one macro it uses instead of
+          # reading the raw spec line
+          WORKSPACE_VERSION="$(awk '/^%global plasma_workspace_version/ { print $3; exit }' packaging/fedora/ro-plasma-notifications.spec)"
+          SOURCE0="plasma-workspace-${WORKSPACE_VERSION}.tar.xz"
+          SHA="$(python3 -c 'import json; print(json.load(open(".roasd/upstreams.json"))["projects"]["plasma-workspace"]["tarball_sha256"])')"
           spectool -g -C "$TOPDIR/SOURCES" -S "$TOPDIR/SPECS/ro-plasma-notifications.spec"
           echo "${SHA}  $TOPDIR/SOURCES/${SOURCE0}" | sha256sum -c -
 
@@ -167,16 +171,16 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          dnf install -y release-rpms/ro-plasma-notifications-[0-9]*.x86_64.rpm aurorae
-          rpm -q ro-plasma-notifications kwin aurorae
-          PLUGIN=/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.ro.notifications.so
-          # the plugin resolves all its symbols against the installed Qt, KF6 and KDecoration libraries
+          dnf install -y release-rpms/ro-plasma-notifications-[0-9]*.x86_64.rpm plasma-workspace
+          rpm -q ro-plasma-notifications plasma-workspace
+          PLUGIN=/usr/lib64/qt6/plugins/plasma/applets/org.ro.notifications.so
+          # the plugin resolves all its symbols against the installed Qt, KF6, Plasma and libnotificationmanager libraries
           ldd -r "${PLUGIN}" > /dev/null
-          # it sits next to Fedora's Aurorae and replaces nothing
+          # it sits next to Fedora's applet and replaces nothing
           [[ "$(rpm -qf "${PLUGIN}" --qf '%{NAME}')" == "ro-plasma-notifications" ]]
-          [[ "$(rpm -qf /usr/lib64/qt6/plugins/org.kde.kdecoration3/org.kde.kwin.aurorae.v2.so --qf '%{NAME}')" == "aurorae" ]]
-          # patch 0002: Ro themes are looked up in ro-aurorae/themes
-          grep -q 'ro-aurorae/themes/' "${PLUGIN}"
+          [[ "$(rpm -qf /usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.notifications.so --qf '%{NAME}')" == "plasma-workspace" ]]
+          # patch 0001: the applet identity is the Ro id
+          rpm -qlp release-rpms/ro-plasma-notifications-[0-9]*.x86_64.rpm | grep -qx '/usr/lib64/qt6/plugins/plasma/applets/org.ro.notifications.so'
 
       - name: Upload RPM bundle
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7

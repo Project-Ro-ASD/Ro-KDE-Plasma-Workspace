@@ -10,7 +10,8 @@ COMPONENT = "ro-plasma-notifications"
 errors = []
 
 for rel in ["README.md", "VERSION", "AGENTS.md", "LICENSE", ".roasd/component.json", ".roasd/upstreams.json",
-            "docs/ARCHITECTURE.md", "docs/PATCH-PROVENANCE-TEMPLATE.md", "packaging/fedora/ro-plasma-notifications.spec", "tests/check-spec.sh"]:
+            "docs/ARCHITECTURE.md", "docs/PATCH-PROVENANCE-TEMPLATE.md", "packaging/fedora/ro-plasma-notifications.spec",
+            "packaging/fedora/standalone-CMakeLists.txt", "tests/check-spec.sh"]:
     if not (ROOT / rel).exists():
         errors.append(f"missing required file: {rel}")
 
@@ -41,11 +42,11 @@ for patch in sorted(patches_dir.rglob("*.patch")):
     if patch.parent.parent != patches_dir or patch.parent.name not in known:
         errors.append(f"{rel}: patch must live in patches/<known upstream project>/")
     if not re.fullmatch(r"\d{4}-[a-z0-9][a-z0-9-]*\.patch", patch.name):
-        errors.append(f"{rel}: name must look like 0001-aurorae-short-description.patch")
+        errors.append(f"{rel}: name must look like 0001-notifications-short-description.patch")
     if not patch.with_suffix(".md").exists():
         errors.append(f"{rel}: missing provenance note {patch.with_suffix('.md').name}")
 
-for hit in ROOT.rglob("decorationthemeprovider.cpp"):
+for hit in ROOT.rglob("notificationapplet.cpp"):
     if ".work" not in hit.parts and ".git" not in hit.parts:
         errors.append(f"{hit.relative_to(ROOT)}: looks like vendored upstream source")
 for pattern in ("*.orig", "*.rej", "*.rpm", "*.so"):

@@ -1,9 +1,9 @@
 name: Upstream weekly
 
-# Weekly look at Fedora's aurorae: when it is newer than the pinned aurorae_version in
-# packaging/fedora/ro-plasma-notifications.spec, try the Ro patches on the new Aurorae archive and open an issue with the result.
-# The pinned version is never changed automatically (patches are written against one Aurorae version and the
-# archive checksum is pinned); the issue tells a maintainer what to rebase.
+# Weekly look at Fedora's plasma-workspace: when it is newer than the pinned plasma_workspace_version in
+# packaging/fedora/ro-plasma-notifications.spec, try the Ro patches on the new plasma-workspace archive and open an issue
+# with the result. The pinned version is never changed automatically (patches are written against one plasma-workspace
+# version and the archive checksum is pinned); the issue tells a maintainer what to rebase.
 
 "on":
   schedule:
@@ -40,11 +40,11 @@ jobs:
         run: |
           set -euo pipefail
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          PINNED="$(awk '/^%global aurorae_version/ { print $3; exit }' packaging/fedora/ro-plasma-notifications.spec)"
-          FEDORA="$(dnf -q repoquery --latest-limit=1 --queryformat '%{version}\n' aurorae | tail -n1)"
+          PINNED="$(awk '/^%global plasma_workspace_version/ { print $3; exit }' packaging/fedora/ro-plasma-notifications.spec)"
+          FEDORA="$(dnf -q repoquery --latest-limit=1 --queryformat '%{version}\n' plasma-workspace | tail -n1)"
           [[ -n "${FEDORA}" ]]
           echo "pinned=${PINNED}" >> "${GITHUB_OUTPUT}"
-          echo "Pinned Aurorae: ${PINNED}; Fedora aurorae: ${FEDORA}" | tee -a "${GITHUB_STEP_SUMMARY}"
+          echo "Pinned plasma-workspace: ${PINNED}; Fedora plasma-workspace: ${FEDORA}" | tee -a "${GITHUB_STEP_SUMMARY}"
 
           if [[ "$(printf '%s\n%s\n' "${PINNED}" "${FEDORA}" | sort -V | tail -n1)" == "${PINNED}" ]]; then
             echo "Fedora is not newer than the pinned version; nothing to do." | tee -a "${GITHUB_STEP_SUMMARY}"
@@ -55,11 +55,11 @@ jobs:
           echo "newer=${FEDORA}" >> "${GITHUB_OUTPUT}"
 
           WORK="$(mktemp -d)"
-          curl -fsSL -o "${WORK}/aurorae.tar.xz" "https://download.kde.org/stable/plasma/${FEDORA}/aurorae-${FEDORA}.tar.xz"
-          tar -xf "${WORK}/aurorae.tar.xz" -C "${WORK}"
-          cd "${WORK}/aurorae-${FEDORA}" && git init -q
+          curl -fsSL -o "${WORK}/plasma-workspace.tar.xz" "https://download.kde.org/stable/plasma/${FEDORA}/plasma-workspace-${FEDORA}.tar.xz"
+          tar -xf "${WORK}/plasma-workspace.tar.xz" -C "${WORK}"
+          cd "${WORK}/plasma-workspace-${FEDORA}" && git init -q
           OK=true
-          for p in "${GITHUB_WORKSPACE}"/patches/aurorae/*.patch; do
+          for p in "${GITHUB_WORKSPACE}"/patches/plasma-workspace/*.patch; do
             if patch -p1 -s --fuzz=0 --no-backup-if-mismatch -f --dry-run < "$p" >>"${WORK}/err.txt" 2>&1 && patch -p1 -s --fuzz=0 --no-backup-if-mismatch -f < "$p"; then
               echo "applies: $(basename "$p")" | tee -a "${GITHUB_STEP_SUMMARY}"
             else
@@ -93,24 +93,24 @@ jobs:
       NEWER: ${{ needs.check.outputs.newer }}
       APPLIES: ${{ needs.check.outputs.applies }}
     steps:
-      - name: Open the issue once per Aurorae version
+      - name: Open the issue once per plasma-workspace version
         shell: bash
         run: |
           set -euo pipefail
-          TITLE="Fedora has Aurorae ${NEWER}: rebase the Ro patches (pinned ${PINNED})"
-          EXISTING="$(gh issue list --repo "${GITHUB_REPOSITORY}" --state open --search "\"Fedora has Aurorae ${NEWER}\" in:title" --json number --jq '.[0].number // empty')"
+          TITLE="Fedora has plasma-workspace ${NEWER}: rebase the Ro patches (pinned ${PINNED})"
+          EXISTING="$(gh issue list --repo "${GITHUB_REPOSITORY}" --state open --search "\"Fedora has plasma-workspace ${NEWER}\" in:title" --json number --jq '.[0].number // empty')"
           if [[ -n "${EXISTING}" ]]; then
             echo "Issue #${EXISTING} is already open for ${NEWER}."
             exit 0
           fi
           if [[ "${APPLIES}" == "true" ]]; then
-            STATE="The Ro patches apply to Aurorae ${NEWER} without changes."
-            TODO="Bump \`aurorae_version\` in packaging/fedora/ro-plasma-notifications.spec, \`base_tag\`, \`tarball\` and \`tarball_sha256\` in .roasd/upstreams.json, add a changelog entry, run tests/check-spec.sh and a container build, check a window title bar, then release."
+            STATE="The Ro patches apply to plasma-workspace ${NEWER} without changes."
+            TODO="Bump \`plasma_workspace_version\` (and the \`Requires: plasma-workspace\` series) in packaging/fedora/ro-plasma-notifications.spec, \`base_tag\`, \`tarball\` and \`tarball_sha256\` in .roasd/upstreams.json, add a changelog entry, run tests/check-spec.sh and a container build, check the applet in a panel, then release."
           else
-            STATE="At least one Ro patch does **not** apply to Aurorae ${NEWER} (see the artifact \`patch-errors\` of the workflow run)."
-            TODO="Refresh the failing patch against Aurorae ${NEWER} (look at Decoration::paint and updateCaption in v2/decoration.cpp and the theme paths in v2/decorationtheme*.cpp), update its provenance note, then bump the version as described in packaging/fedora/README.md."
+            STATE="At least one Ro patch does **not** apply to plasma-workspace ${NEWER} (see the artifact \`patch-errors\` of the workflow run)."
+            TODO="Refresh the failing patch against plasma-workspace ${NEWER} (look at applets/notifications/CMakeLists.txt, metadata.json and the QML module imports), update its provenance note, then bump the version as described in packaging/fedora/README.md."
           fi
-          BODY="Fedora's \`aurorae\` is ${NEWER}; this repository is pinned to Aurorae ${PINNED}.
+          BODY="Fedora's \`plasma-workspace\` is ${NEWER}; this repository is pinned to plasma-workspace ${PINNED}.
 
           ${STATE}
 

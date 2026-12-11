@@ -1,51 +1,65 @@
 # Ro-KDE-Plasma-Workspace
 
-Ro-ASD'nin **KWin pencere dekorasyonu eklentisi**. Bugün tek paketi var: `ro-plasma-notifications`. KDE Aurorae v2 motorundan türetilir; Ro temalarının
-(Ro Koyu, Ro Açık) başlık yazısını, düğmeler yalnız sağda olsa bile başlık çubuğunun tam ortasına koyar (Ro-Theme-Docs WD-25). Fedora'nın
-`aurorae` ve `kwin` paketlerini değiştirmez; yanına `org.ro.notifications` adlı ayrı bir eklenti kurar.
+Ro-ASD'nin **Plasma bildirim uygulaması**. Bugün tek paketi var: `ro-plasma-notifications`. KDE Plasma 6.8.4'un
+`plasma-workspace` kaynağındaki `applets/notifications` uygulamasından türetilir ve `org.ro.notifications` adlı ayrı bir
+eklenti olarak kurulur. Bu ilk sürümde **görsel değişiklik yoktur**: bildirim penceresi, bildirim arka ucu ve davranış
+aynı kalır, yalnız uygulamanın kimliği ve adı değişir.
+
+Fedora'nın `plasma-workspace` paketini değiştirmez; yanına kendi eklentisini kurar.
 
 ## Köken ve lisans
 
-Eklenti sıfırdan yazılmadı: KDE Aurorae'nin v2 dekorasyon motorundan (GPL-2.0-or-later, © KDE katkıcıları) türetilir. Aurorae'nin telif ve lisans
-başlıkları korunur; Ro-ASD değişiklikleri aynı lisansla yayınlanır. Depo Aurorae kaynağını içermez; yalnız Ro yamalarını tutar, paket derlenirken
-Aurorae kaynak arşivine uygulanır.
+Eklenti sıfırdan yazılmadı: KDE Plasma'nın bildirim uygulamasından (GPL-2.0-or-later AND LGPL-2.0-or-later, © KDE
+katkıcıları) türetilir. KDE telif ve lisans başlıkları korunur; Ro-ASD değişiklikleri aynı lisansla yayınlanır. Depo
+`plasma-workspace` kaynağını içermez; yalnız Ro yamalarını tutar, paket derlenirken kaynak arşivine uygulanır.
 
 ## Ne değiştirir?
 
 | Yama | Ne yapar |
 |---|---|
-| `0001-aurorae-ro-centre-caption-on-title-bar` | Ortalı başlık, düğme grupları arasına değil tüm başlık çubuğuna göre ortalanır; sığmayan başlık geniş tarafa kayar, düğmelerin altına girmez |
-| `0002-aurorae-ro-plugin-and-theme-dir` | Ayrı eklenti `org.ro.notifications`; temaları `ro-aurorae/themes/` altında arar (Sistem Ayarları'nda Ro temaları bir kez görünür) |
+| `0001-notifications-ro-plugin-id` | Uygulamayı `org.ro.notifications` kimliğiyle kurar: hedef adı, `metadata.json` içindeki `Id` ve görünen ad (`Ro Notifications`, `Ro Bildirimleri`), QML `import plasma.applet.org.ro.notifications` yolları. Çeviri alanı `plasma_applet_org.kde.plasma.notifications` olarak kalır; Fedora'nın `.mo` çevirileri yüklenmeye devam eder |
 
-Temalar (`/usr/share/ro-aurorae/themes/RoDark`, `RoLight`) ve `kwinrc` içindeki `library=org.ro.notifications` ayarı Ro-Theme'den gelir.
-Düğme ipuçlarının çevirisi ve tema ayar sayfası Fedora'nın `aurorae` paketindendir.
+Bildirim çizimi, bildirim arka ucu, D-Bus arayüzleri ve kısayollar değişmez. `X-Plasma-NotificationAreaCategory`
+korunur, böylece sistem tepsisi uygulamayı barındırabilir.
+
+## Neden ayrı bir eklenti?
+
+Fedora'nın `plasma-workspace` paketini aynı adla yeniden derlemek Fedora güncellemeleriyle yarışır ve Ro-Repo override
+gerektirir. Bunun yerine aynı kaynaktan, Fedora'nınkiyle yan yana durabilen ayrı bir eklenti derlenir. Model:
+Ro-KDE-KWin deposunun kullandığı modelin aynısıdır.
+
+## Ro panel bunu nasıl kullanır?
+
+Ro panel bildirim uygulamasını `org.ro.notifications` eklenti kimliğiyle ekler. Uygulama Fedora'nın
+`org.kde.plasma.notifications` eklentisinin yanında kurulur; hiçbir Fedora dosyasının üzerine yazmaz. Fedora'nın
+`plasma-workspace` paketi ve çevirileri yerinde kalır.
 
 ## Bu depo ne değildir?
 
-- KWin'in ya da Aurorae'nin fork'u değildir; KDE kaynak ağacı vendörlenmez.
-- Renk şemaları, dekorasyon temaları, `kwinrc` varsayılanları: `Ro-Theme`.
+- KDE Plasma'nın fork'u değildir; KDE kaynak ağacı vendörlenmez.
+- Renk şemaları, tema dosyaları ve masaüstü varsayılanları: `Ro-Theme`.
 - Qt widget stili: `Ro-Style`.
 
 ## Deneme (kurmadan)
 
-Derlenmiş eklenti bir klasöre `org.kde.kdecoration3/org.ro.notifications.so` olarak konur, iç içe bir KWin `QT_PLUGIN_PATH` ile başlatılır:
+Derlenmiş eklenti bir klasöre `plasma/applets/org.ro.notifications.so` olarak konur ve iç içe bir Plasma oturumu
+`QT_PLUGIN_PATH` ile başlatılır:
 
-    QT_PLUGIN_PATH=/yol/plugins:/usr/lib64/qt6/plugins kwin_wayland --virtual ...
-
-Temalar o oturumun `XDG_DATA_HOME/ro-aurorae/themes` altına kopyalanır, `kwinrc`'de `[org.kde.kdecoration2] library=org.ro.notifications`.
+    QT_PLUGIN_PATH=/yol/plugins:/usr/lib64/qt6/plugins plasmashell
 
 ## Yapı
 
 ```text
-.roasd/                 Ro-ASD component metadata
-docs/                   Mimari ve yama kaynak notu şablonu
-patches/aurorae/        Aurorae kaynağına uygulanan yamalar (her yamanın yanında .md kaynak notu)
-packaging/fedora/       ro-plasma-notifications.spec ve sürüm notları
-scripts/, tests/        Doğrulama ve yamaların Aurorae arşivine uygulanma testi
+.roasd/                     Ro-ASD component metadata
+docs/                       Mimari ve yama kaynak notu şablonu
+patches/plasma-workspace/   plasma-workspace kaynağına uygulanan yamalar (her yamanın yanında .md kaynak notu)
+packaging/fedora/           ro-plasma-notifications.spec, tek uygulamayı derleyen CMakeLists ve sürüm notları
+scripts/, tests/            Doğrulama ve yamaların plasma-workspace arşivine uygulanma testi
 ```
 
 ## Sürüm
 
-`vX.Y.Z` etiketi (= `VERSION` = spec `Version`) RPM'leri, `SHA256SUMS`, `component-artifact-manifest-v1.json` ve attestation'larla
-bir GitHub sürümü yayınlar (`.github/workflows/release.yml`). Ro-Infrastructure hattı bu sürümü alıp imzalar ve `packages.ro-asd.org`
-dev → beta → stable kanallarına çıkarır (`config/release.json` içindeki `ro-plasma-notifications` kaydı).
+`vX.Y.Z` etiketi (= `VERSION` = spec `Version`) RPM'leri, `SHA256SUMS`, `component-artifact-manifest-v1.json` ve
+attestation'larla bir GitHub sürümü yayınlar (`.github/workflows/release.yml`). Ro-Infrastructure hattı bu sürümü alıp
+imzalar ve `packages.ro-asd.org` dev → beta → stable kanallarına çıkarır (`config/release.json` içindeki
+`ro-plasma-notifications` kaydı).
