@@ -1,5 +1,5 @@
 diff --git a/applets/notifications/NotificationPopup.qml b/applets/notifications/NotificationPopup.qml
-index 2fecdbe..aff706d 100644
+index 2fecdbe..e176f4d 100644
 --- a/applets/notifications/NotificationPopup.qml
 +++ b/applets/notifications/NotificationPopup.qml
 @@ -54,7 +54,10 @@ NotificationsApplet.NotificationWindow {
@@ -14,12 +14,14 @@ index 2fecdbe..aff706d 100644
      width: mainItem.implicitWidth + leftPadding + rightPadding
  
      mainItem: KQuickAddons.MouseEventListener {
-@@ -121,10 +124,15 @@ NotificationsApplet.NotificationWindow {
+@@ -121,10 +124,17 @@ NotificationsApplet.NotificationWindow {
          DraggableDelegate {
              anchors {
                  fill: parent
 -                topMargin: notificationPopup.modelInterface.closable || notificationPopup.modelInterface.dismissable || notificationPopup.modelInterface.configurable ? -notificationPopup.topPadding : 0
 +                // The card draws its own padding, so it also covers the window paddings
++                leftMargin: -notificationPopup.leftPadding
++                rightMargin: -notificationPopup.rightPadding
 +                topMargin: -notificationPopup.topPadding
 +                bottomMargin: -notificationPopup.bottomPadding
              }
@@ -197,7 +199,7 @@ index dd3c1a8..489a643 100644
          }
      }
 diff --git a/applets/notifications/components/HeadingButtons.qml b/applets/notifications/components/HeadingButtons.qml
-index 6d162ff..45789a3 100644
+index 6d162ff..70da4fc 100644
 --- a/applets/notifications/components/HeadingButtons.qml
 +++ b/applets/notifications/components/HeadingButtons.qml
 @@ -24,6 +24,13 @@ RowLayout {
@@ -232,6 +234,19 @@ index 6d162ff..45789a3 100644
                      ? i18ndc("plasma_applet_org.kde.plasma.notifications", "Notification was added less than a minute ago, keep short", "Just now")
                      : "";
              }
+@@ -177,6 +184,12 @@ RowLayout {
+ 
+     PlasmaComponents3.ToolButton {
+         id: closeButton
++        leftPadding: headingButtons.showAge ? undefined : 2
++        rightPadding: headingButtons.showAge ? undefined : 2
++        topPadding: headingButtons.showAge ? undefined : 2
++        bottomPadding: headingButtons.showAge ? undefined : 2
++        implicitWidth: headingButtons.showAge ? undefined : Kirigami.Units.iconSizes.small + 4
++        implicitHeight: headingButtons.showAge ? undefined : Kirigami.Units.iconSizes.small + 4
+         visible: headingButtons.modelInterface.closable
+         icon.name: "window-close"
+ 
 diff --git a/applets/notifications/components/Icon.qml b/applets/notifications/components/Icon.qml
 index a50004c..4bedc24 100644
 --- a/applets/notifications/components/Icon.qml
@@ -258,7 +273,7 @@ index a50004c..4bedc24 100644
      smooth: true
  
 diff --git a/applets/notifications/delegates/DelegatePopup.qml b/applets/notifications/delegates/DelegatePopup.qml
-index 7780fdd..4a80dce 100644
+index 7780fdd..92d1c51 100644
 --- a/applets/notifications/delegates/DelegatePopup.qml
 +++ b/applets/notifications/delegates/DelegatePopup.qml
 @@ -9,12 +9,10 @@ import QtQuick
@@ -289,7 +304,7 @@ index 7780fdd..4a80dce 100644
 +    // Height of the card as it is really laid out (bottom of the lowest visible element plus padding)
 +    readonly property real contentHeight: Math.max(iconContainer.visible ? iconContainer.y + iconContainer.height : 0,
 +                                                   textColumn.y + textColumn.childrenRect.y + textColumn.childrenRect.height)
-+                                          + Kirigami.Units.largeSpacing
++                                          + Math.round(Kirigami.Units.largeSpacing * 1.5)
  
 -    PlasmaExtras.PlasmoidHeading {
 -        id: heading
@@ -315,7 +330,7 @@ index 7780fdd..4a80dce 100644
 +        Layout.column: 0
 +        Layout.alignment: Qt.AlignTop
 +        // Inner padding of the card
-+        Layout.margins: Kirigami.Units.largeSpacing
++        Layout.margins: Math.round(Kirigami.Units.largeSpacing * 1.5)
 +        Layout.rightMargin: 0
 +
 +        // 40 px at the default scale
@@ -364,7 +379,7 @@ index 7780fdd..4a80dce 100644
 +        Layout.column: 1
 +        Layout.fillWidth: true
 +        // Inner padding of the card
-+        Layout.margins: Kirigami.Units.largeSpacing
++        Layout.margins: Math.round(Kirigami.Units.largeSpacing * 1.5)
 +        Layout.leftMargin: 0
 +        spacing: Kirigami.Units.smallSpacing
 +
