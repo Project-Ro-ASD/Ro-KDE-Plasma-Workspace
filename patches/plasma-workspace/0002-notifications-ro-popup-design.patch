@@ -1,5 +1,19 @@
+diff --git a/applets/notifications/NotificationPopup.qml b/applets/notifications/NotificationPopup.qml
+index 2fecdbe..0304150 100644
+--- a/applets/notifications/NotificationPopup.qml
++++ b/applets/notifications/NotificationPopup.qml
+@@ -125,6 +125,9 @@ NotificationsApplet.NotificationWindow {
+             }
+             leftPadding: 0
+             rightPadding: 0
++            // The card draws its own inner padding, the delegate must not add any
++            topPadding: 0
++            bottomPadding: 0
+             hoverEnabled: true
+             draggable: notificationItem.modelInterface.notificationType != NotificationManager.Notifications.JobType
+             onDismissRequested: NotificationsApplet.Globals.popupNotificationsModel.close(NotificationsApplet.Globals.popupNotificationsModel.index(notificationItem.modelInterface.index, 0))
 diff --git a/applets/notifications/components/ActionContainer.qml b/applets/notifications/components/ActionContainer.qml
-index a9b26eb..fc8c71a 100644
+index a9b26eb..920a768 100644
 --- a/applets/notifications/components/ActionContainer.qml
 +++ b/applets/notifications/components/ActionContainer.qml
 @@ -17,6 +17,9 @@ PlasmaComponents3.StackView {
@@ -12,7 +26,13 @@ index a9b26eb..fc8c71a 100644
      implicitWidth: currentItem.Layout.maximumWidth < Infinity ? currentItem.Layout.maximumWidth : currentItem.implicitWidth
      implicitHeight: currentItem.implicitHeight
  
-@@ -73,6 +76,7 @@ PlasmaComponents3.StackView {
+@@ -68,11 +71,12 @@ PlasmaComponents3.StackView {
+     RowLayout {
+         id: actionRow
+         visible: actionContainer.currentItem === actionRow
+-        spacing: 0
++        spacing: actionContainer.roCard ? Kirigami.Units.smallSpacing : 0
+ 
          Item {
              Layout.fillWidth: true
              Layout.fillHeight: true
@@ -20,30 +40,52 @@ index a9b26eb..fc8c71a 100644
          }
  
          Repeater {
-@@ -115,10 +119,22 @@ PlasmaComponents3.StackView {
+@@ -111,13 +115,29 @@ PlasmaComponents3.StackView {
+                 required property int index
+                 required property string label
+                 required property string actionName
+-                Layout.fillWidth: true
++                // Popup: left-aligned buttons sized to their text; history: upstream layout
++                Layout.fillWidth: !actionContainer.roCard
                  Layout.maximumWidth: implicitWidth
-                 Layout.leftMargin: index > 0 ? Kirigami.Units.smallSpacing : 0
+-                Layout.leftMargin: index > 0 ? Kirigami.Units.smallSpacing : 0
++                Layout.leftMargin: !actionContainer.roCard && index > 0 ? Kirigami.Units.smallSpacing : 0
  
 -                flat: false
++                // No outlines in the popup: it draws a plain filled background itself
 +                flat: !actionContainer.roCard
                  // why does it spit "cannot assign undefined to string" when a notification becomes expired?
                  text: label || ""
- 
-+                // In the popup the first action is the default one: fill it with the highlight colour
++                font.weight: actionContainer.roCard ? Font.DemiBold : Font.Normal
++
++                // In the popup the first action is the default one: highlight fill with highlighted text
++                // (Selection colour set), the others are neutral (Button colour set)
 +                Kirigami.Theme.inherit: !actionContainer.roCard
-+                Kirigami.Theme.colorSet: actionContainer.roCard && index === 0 ? Kirigami.Theme.Complementary : Kirigami.Theme.Button
++                Kirigami.Theme.colorSet: actionContainer.roCard && index === 0 ? Kirigami.Theme.Selection : Kirigami.Theme.Button
 +
 +                Rectangle {
 +                    z: -1
 +                    anchors.fill: parent
-+                    radius: height / 2
++                    radius: Kirigami.Units.cornerRadius * 1.5
 +                    visible: actionContainer.roCard
-+                    color: index === 0 ? Kirigami.Theme.highlightColor : Kirigami.Theme.buttonBackgroundColor
++                    color: index === 0 ? Kirigami.Theme.highlightColor : Kirigami.Theme.backgroundColor
 +                }
-+
+ 
                  onClicked: {
                      if (actionName === "inline-reply") {
-                         actionContainer.beginReply();
+@@ -129,6 +149,12 @@ PlasmaComponents3.StackView {
+                 }
+             }
+         }
++
++        // Pushes the popup buttons to the left
++        Item {
++            Layout.fillWidth: true
++            visible: actionContainer.roCard
++        }
+     }
+ 
+     Component {
 diff --git a/applets/notifications/components/FooterLoader.qml b/applets/notifications/components/FooterLoader.qml
 index dd3c1a8..489a643 100644
 --- a/applets/notifications/components/FooterLoader.qml
@@ -124,7 +166,7 @@ index a50004c..c0d7a80 100644
      visible: valid || ((jobIconLoader.item as JobIconItem)?.shown ?? false)
  
 diff --git a/applets/notifications/delegates/DelegatePopup.qml b/applets/notifications/delegates/DelegatePopup.qml
-index 7780fdd..5b6b7f9 100644
+index 7780fdd..a78d9a3 100644
 --- a/applets/notifications/delegates/DelegatePopup.qml
 +++ b/applets/notifications/delegates/DelegatePopup.qml
 @@ -9,12 +9,10 @@ import QtQuick
@@ -140,7 +182,7 @@ index 7780fdd..5b6b7f9 100644
  
  import "../components" as Components
  
-@@ -27,147 +25,122 @@ BaseDelegate {
+@@ -27,147 +25,132 @@ BaseDelegate {
      body: bodyLabel
      icon: icon
      footer: footerLoader.item as Item
@@ -176,11 +218,15 @@ index 7780fdd..5b6b7f9 100644
 +        Layout.row: 0
 +        Layout.column: 0
 +        Layout.alignment: Qt.AlignTop
++        // Inner padding of the card
++        Layout.margins: Kirigami.Units.largeSpacing
++        Layout.rightMargin: 0
 +
-+        implicitWidth: Kirigami.Units.iconSizes.large
-+        implicitHeight: Kirigami.Units.iconSizes.large
-+        radius: Kirigami.Units.cornerRadius * 2
-+        color: delegateRoot.critical ? Kirigami.Theme.negativeBackgroundColor : Kirigami.Theme.buttonBackgroundColor
++        // 40 px at the default scale
++        implicitWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
++        implicitHeight: implicitWidth
++        radius: Kirigami.Units.cornerRadius * 1.5
++        color: delegateRoot.critical ? Kirigami.Theme.negativeBackgroundColor : Kirigami.Theme.alternateBackgroundColor
 +        visible: icon.visible
 +
 +        Components.Icon {
@@ -219,6 +265,9 @@ index 7780fdd..5b6b7f9 100644
 -                }
 -
 -                return delegateRoot.modelInterface.remainingTime / delegateRoot.modelInterface.timeout
++        // Inner padding of the card
++        Layout.margins: Kirigami.Units.largeSpacing
++        Layout.leftMargin: 0
 +        spacing: Kirigami.Units.smallSpacing
 +
 +        // App name and relative time, with the action buttons on the far right
@@ -279,6 +328,7 @@ index 7780fdd..5b6b7f9 100644
 -        modelInterface: delegateRoot.modelInterface
 +        Components.Summary {
 +            Layout.fillWidth: true
++            font.weight: Font.DemiBold
 +            modelInterface: delegateRoot.modelInterface
  
 -        KQuickControlsAddons.MouseEventListener {
@@ -321,7 +371,9 @@ index 7780fdd..5b6b7f9 100644
 -                delegateRoot.modelInterface.defaultActionInvoked();
 +        KQuickControlsAddons.MouseEventListener {
 +            Layout.fillWidth: true
-+            Layout.fillHeight: true
++            // Exactly as tall as the text (up to the line limit), never stretched
++            Layout.fillHeight: false
++            Layout.preferredHeight: Math.min(scroll.implicitHeight, Layout.maximumHeight)
 +            Layout.maximumHeight: Kirigami.Units.gridUnit * delegateRoot.modelInterface.maximumLineCount
 +            // The body doesn't need to influence the implicit width in any way, this avoids a binding loop
 +            implicitWidth: -1
