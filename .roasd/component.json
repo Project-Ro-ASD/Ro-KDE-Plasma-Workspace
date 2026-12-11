@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "component": "ro-plasma-notifications",
+  "component_type": "component",
+  "component_class": "desktop-integration",
+  "package_names": [
+    "ro-plasma-notifications"
+  ],
+  "fedora_release": 44,
+  "architectures": [
+    "x86_64"
+  ],
+  "source_rpm": true,
+  "upstream_family": "KDE Plasma Aurorae (derived window decoration plugin)"
+}
