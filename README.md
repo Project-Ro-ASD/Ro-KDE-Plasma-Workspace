@@ -2,8 +2,8 @@
 
 Ro-ASD'nin **Plasma bildirim uygulaması**. Bugün tek paketi var: `ro-plasma-notifications`. KDE Plasma 6.8.4'un
 `plasma-workspace` kaynağındaki `applets/notifications` uygulamasından türetilir ve `org.ro.notifications` adlı ayrı bir
-eklenti olarak kurulur. Bildirim arka ucu, D-Bus arayüzleri ve bildirim geçmişi KDE'daki gibi kalır; açılır bildirim
-penceresi onaylı **N1 · Ro kart** görünümünü kullanır.
+eklenti olarak kurulur. Bildirim arka ucu ve D-Bus arayüzleri KDE'daki gibi kalır; açılır bildirim
+penceresi onaylı **N1 · Ro kart**, geçmiş penceresi ise **G2 · Lacivert başlık** görünümünü kullanır.
 
 Fedora'nın `plasma-workspace` paketini değiştirmez; yanına kendi eklentisini kurar.
 
@@ -19,8 +19,9 @@ katkıcıları) türetilir. KDE telif ve lisans başlıkları korunur; Ro-ASD de
 |---|---|
 | `0001-notifications-ro-plugin-id` | Uygulamayı `org.ro.notifications` kimliğiyle kurar: hedef adı, `metadata.json` içindeki `Id` ve görünen ad (`Ro Notifications`, `Ro Bildirimleri`), QML `import plasma.applet.org.ro.notifications` yolları. Çeviri alanı `plasma_applet_org.kde.plasma.notifications` olarak kalır; Fedora'nın `.mo` çevirileri yüklenmeye devam eder |
 | `0002-notifications-ro-popup-design` | Açılır bildirimleri onaylı **N1 · Ro kart** görünümüne geçirir: solda yuvarlatılmış uygulama simgesi kutusu, sağda uygulama adı ve göreli zaman ile ince bir kapat düğmesi, kalın başlık, ikincil renkte gövde, dolgulu birincil eylemli hap düğmeler. Önemli bildirimde simge kutusu `negativeBackgroundColor` ile renklenir; KDE'nin dikey kritik şeridi ve süre çizgisi kaldırılır. Süre davranışı, bildirim arka ucu ve geçmiş görünümü değişmez |
+| `0003-notifications-ro-history-g2` | Bildirim geçmişini onaylı **G2 · Lacivert başlık** görünümüne geçirir: üstte takvimle uyumlu lacivert başlık şeridi (Başlık, Rahatsız etme anahtarı, Tümünü temizle hapı ve ayar düğmesi), altında 32 px simge kutulu ve 1 px ayraçlı sıkı liste, uygulama grup başlığı yongaları ve ince 4 px iş ilerleme çubukları |
 
-Bildirim geçmişi, bildirim arka ucu, D-Bus arayüzleri ve kısayollar değişmez. `X-Plasma-NotificationAreaCategory`
+Bildirim arka ucu, D-Bus arayüzleri ve kısayollar değişmez. `X-Plasma-NotificationAreaCategory`
 korunur, böylece sistem tepsisi uygulamayı barındırabilir.
 
 ## Neden ayrı bir eklenti?

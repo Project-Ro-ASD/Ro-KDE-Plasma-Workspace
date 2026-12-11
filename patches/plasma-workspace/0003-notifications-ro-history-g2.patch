@@ -1,0 +1,810 @@
+diff --git a/applets/notifications/FullRepresentation.qml b/applets/notifications/FullRepresentation.qml
+index 1d66cdb..41421bf 100644
+--- a/applets/notifications/FullRepresentation.qml
++++ b/applets/notifications/FullRepresentation.qml
+@@ -37,7 +37,7 @@ PlasmaExtras.Representation {
+ 
+     Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+     Layout.minimumHeight: Kirigami.Units.gridUnit * 12
+-    Layout.preferredWidth: Kirigami.Units.gridUnit * 18
++    Layout.preferredWidth: Kirigami.Units.gridUnit * 21
+     Layout.preferredHeight: Kirigami.Units.gridUnit * 24
+     Layout.maximumWidth: Kirigami.Units.gridUnit * 80
+     Layout.maximumHeight: Kirigami.Units.gridUnit * 40
+@@ -62,18 +62,46 @@ PlasmaExtras.Representation {
+         }
+     }
+ 
+-    header: PlasmaExtras.PlasmoidHeading {
++    readonly property bool isDarkTheme: Kirigami.Theme.backgroundColor.hslLightness < 0.5
++    readonly property color headerColor: isDarkTheme
++        ? Qt.hsla(Kirigami.Theme.highlightColor.hslHue,
++                  Math.min(Kirigami.Theme.highlightColor.hslSaturation, 0.55),
++                  0.27, 1)
++        : Kirigami.Theme.highlightColor
++    readonly property color headerTextColor: Qt.rgba(1, 1, 1, 1)
++    readonly property color headerPillColor: Qt.lighter(headerColor, 1.35)
++
++    header: Rectangle {
++        id: headerBand
++
++        color: fullRepresentationRoot.headerColor
++        topLeftRadius: Kirigami.Units.cornerRadius * 2
++        topRightRadius: Kirigami.Units.cornerRadius * 2
++        bottomLeftRadius: 0
++        bottomRightRadius: 0
++        implicitHeight: header.implicitHeight + Kirigami.Units.largeSpacing * 2
++
+         ColumnLayout {
++            id: header
+             anchors {
+                 fill: parent
+-                leftMargin: Kirigami.Units.smallSpacing
++                margins: Kirigami.Units.largeSpacing
+             }
+-            id: header
+-            spacing: 0
++            spacing: Kirigami.Units.smallSpacing
+ 
+             RowLayout {
+                 Layout.fillWidth: true
+-                spacing: 0
++                spacing: Kirigami.Units.smallSpacing
++
++                Kirigami.Heading {
++                    Layout.fillWidth: true
++                    level: 4
++                    text: i18n("Notifications")
++                    color: fullRepresentationRoot.headerTextColor
++                    font.weight: Font.DemiBold
++                    textFormat: Text.PlainText
++                    elide: Text.ElideRight
++                }
+ 
+                 PlasmaComponents3.Switch {
+                     id: dndCheck
+@@ -83,6 +111,39 @@ PlasmaExtras.Representation {
+                     checkable: true
+                     checked: Notifications.Globals.inhibited
+ 
++                    indicator: Rectangle {
++                        implicitWidth: Math.round(Kirigami.Units.gridUnit * 1.7)
++                        implicitHeight: Kirigami.Units.gridUnit
++                        x: dndCheck.width - width - dndCheck.rightPadding
++                        y: parent.height / 2 - height / 2
++                        radius: height / 2
++                        color: Qt.rgba(1, 1, 1, dndCheck.checked ? 0.45 : 0.20)
++                        border.width: 1
++                        border.color: Qt.rgba(1, 1, 1, 0.25)
++
++                        Rectangle {
++                            x: dndCheck.checked ? parent.width - width - 3 : 3
++                            anchors.verticalCenter: parent.verticalCenter
++                            width: parent.height - 6
++                            height: width
++                            radius: width / 2
++                            color: fullRepresentationRoot.headerTextColor
++
++                            Behavior on x {
++                                NumberAnimation { duration: Kirigami.Units.shortDuration }
++                            }
++                        }
++                    }
++
++                    contentItem: PlasmaComponents3.Label {
++                        text: dndCheck.text
++                        color: fullRepresentationRoot.headerTextColor
++                        opacity: 0.9
++                        font: Kirigami.Theme.smallFont
++                        verticalAlignment: Text.AlignVCenter
++                        rightPadding: dndCheck.indicator.width + dndCheck.spacing
++                    }
++
+                     Accessible.onPressAction: if (Notifications.Globals.inhibited) {
+                         Notifications.Globals.revokeInhibitions();
+                     } else {
+@@ -110,7 +171,6 @@ PlasmaExtras.Representation {
+                         }
+                     }
+ 
+-
+                     PlasmaExtras.ModelContextMenu {
+                         id: dndMenu
+                         property date date
+@@ -178,18 +238,67 @@ PlasmaExtras.Representation {
+                     }
+                 }
+ 
+-                Item {
+-                    Layout.fillWidth: true
+-                }
+-
+                 PlasmaComponents3.ToolButton {
+-                    visible: !(Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading)
+-
++                    id: clearButton
+                     Accessible.name: fullRepresentationRoot.clearHistoryAction.text
+-                    icon.name: "edit-clear-history"
+                     enabled: fullRepresentationRoot.clearHistoryAction.visible
+                     onClicked: fullRepresentationRoot.clearHistoryAction.trigger()
+ 
++                    leftPadding: Kirigami.Units.largeSpacing
++                    rightPadding: Kirigami.Units.largeSpacing
++                    topPadding: Kirigami.Units.smallSpacing
++                    bottomPadding: Kirigami.Units.smallSpacing
++                    implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
++                    implicitHeight: contentItem.implicitHeight + topPadding + bottomPadding
++
++                    background: Rectangle {
++                        radius: height / 2
++                        color: fullRepresentationRoot.headerPillColor
++                        opacity: clearButton.enabled ? (clearButton.hovered ? 0.9 : 1.0) : 0.45
++                    }
++
++                    contentItem: PlasmaComponents3.Label {
++                        text: fullRepresentationRoot.clearHistoryAction.text
++                        color: fullRepresentationRoot.headerTextColor
++                        font: Kirigami.Theme.smallFont
++                        font.weight: Font.DemiBold
++                        horizontalAlignment: Text.AlignHCenter
++                        verticalAlignment: Text.AlignVCenter
++                    }
++
++                    PlasmaComponents3.ToolTip {
++                        text: parent.Accessible.name
++                    }
++                }
++
++                PlasmaComponents3.ToolButton {
++                    id: configureButton
++                    readonly property PlasmaCore.Action configureAction: Plasmoid.internalAction("configure")
++                    visible: configureAction?.visible ?? true
++                    Accessible.name: configureAction?.text ?? ""
++                    onClicked: configureAction?.trigger()
++
++                    leftPadding: Kirigami.Units.smallSpacing
++                    rightPadding: Kirigami.Units.smallSpacing
++                    topPadding: Kirigami.Units.smallSpacing
++                    bottomPadding: Kirigami.Units.smallSpacing
++                    implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
++                    implicitHeight: contentItem.implicitHeight + topPadding + bottomPadding
++
++                    background: Rectangle {
++                        radius: Kirigami.Units.cornerRadius
++                        color: fullRepresentationRoot.headerPillColor
++                        opacity: configureButton.hovered ? 0.9 : 1.0
++                    }
++
++                    contentItem: Kirigami.Icon {
++                        implicitWidth: Kirigami.Units.iconSizes.small
++                        implicitHeight: Kirigami.Units.iconSizes.small
++                        source: "configure"
++                        color: fullRepresentationRoot.headerTextColor
++                        isMask: true
++                    }
++
+                     PlasmaComponents3.ToolTip {
+                         text: parent.Accessible.name
+                     }
+@@ -197,9 +306,10 @@ PlasmaExtras.Representation {
+             }
+ 
+             PlasmaExtras.DescriptiveLabel {
+-                Layout.leftMargin: dndCheck.mirrored ? 0 : dndCheck.indicator.width + 2 * dndCheck.spacing + Kirigami.Units.iconSizes.smallMedium
+-                Layout.rightMargin: dndCheck.mirrored ? dndCheck.indicator.width + 2 * dndCheck.spacing + Kirigami.Units.iconSizes.smallMedium : 0
+                 Layout.fillWidth: true
++                color: fullRepresentationRoot.headerTextColor
++                opacity: 0.85
++                font: Kirigami.Theme.smallFont
+                 wrapMode: Text.WordWrap
+                 textFormat: Text.PlainText
+                 text: {
+@@ -270,9 +380,9 @@ PlasmaExtras.Representation {
+             model: fullRepresentationRoot.appletInterface.expanded ? fullRepresentationRoot.historyModel : null
+             currentIndex: -1
+ 
+-            topMargin: Kirigami.Units.largeSpacing
+-            bottomMargin: Kirigami.Units.largeSpacing
+-            spacing: Kirigami.Units.smallSpacing
++            topMargin: 0
++            bottomMargin: Kirigami.Units.smallSpacing
++            spacing: 0
+ 
+             KeyNavigation.up: dndCheck
+ 
+@@ -342,31 +452,13 @@ PlasmaExtras.Representation {
+                 prefix: "pressed"
+             }
+ 
+-            section {
+-                property: "desktopEntry"
+-                criteria: ViewSection.FullString
+-                delegate: Item {
+-                    width: list.width
+-                    // Within a section delegate we don't have other ways to detect whether we are the first section
+-                    height: y > 0 ? Math.round(Kirigami.Units.smallSpacing * 2) : 0
+-
+-                    KSvg.SvgItem {
+-                        anchors {
+-                            left: parent.left
+-                            right: parent.right
+-                            verticalCenter: parent.verticalCenter
+-                            margins: Kirigami.Units.largeSpacing
+-                        }
+-                        imagePath: "widgets/line"
+-                        elementId: "horizontal-line"
+-                        visible: parent.y > 0
+-                    }
+-                }
+-            }
+-
+             delegate: DraggableDelegate {
+                 id: delegate
+                 width: ListView.view.width
++                leftPadding: 0
++                rightPadding: 0
++                topPadding: 0
++                bottomPadding: 0
+                 opacity: 0
+ 
+                 required property int index
+@@ -462,8 +554,12 @@ PlasmaExtras.Representation {
+ 
+                 onDismissRequested: fullRepresentationRoot.historyModel.close(fullRepresentationRoot.historyModel.index(index, 0));
+ 
+-                contentItem: Loader {
+-                    id: delegateLoader
++                contentItem: ColumnLayout {
++                    spacing: 0
++
++                    Loader {
++                        id: delegateLoader
++                        Layout.fillWidth: true
+ 
+                     sourceComponent: {
+                         if (delegate.isGroup) {
+@@ -582,19 +678,65 @@ PlasmaExtras.Representation {
+ 
+                     Component {
+                         id: groupDelegate
+-                        Components.NotificationHeader {
+-                            modelInterface {
+-                                applicationName: delegate.applicationName
+-                                applicationIconSource: delegate.applicationIconName
+-                                originName: delegate.originName || ""
+-
+-                                configurable: delegate.configurable
+-                                closable: delegate.closable
++                        Rectangle {
++                            id: groupCaption
++                            implicitHeight: groupRow.implicitHeight + Kirigami.Units.smallSpacing * 2
++                            color: Qt.alpha(Kirigami.Theme.textColor, 0.025)
++
++                            MouseArea {
++                                anchors.fill: parent
++                                cursorShape: Qt.PointingHandCursor
++                                onClicked: list.setGroupExpanded(delegate.index, !delegate.isGroupExpanded)
++                            }
+ 
+-                                onCloseClicked: fullRepresentationRoot.historyModel.close(fullRepresentationRoot.historyModel.index(delegate.index, 0));
+-                                onConfigureClicked: fullRepresentationRoot.historyModel.configure(fullRepresentationRoot.historyModel.index(delegate.index, 0))
++                            RowLayout {
++                                id: groupRow
++                                anchors {
++                                    fill: parent
++                                    leftMargin: Kirigami.Units.largeSpacing
++                                    rightMargin: Kirigami.Units.largeSpacing
++                                    topMargin: Kirigami.Units.smallSpacing
++                                    bottomMargin: Kirigami.Units.smallSpacing
++                                }
++                                spacing: Kirigami.Units.smallSpacing
++
++                                PlasmaComponents3.Label {
++                                    text: delegate.applicationName + (delegate.originName ? " · " + delegate.originName : "")
++                                    color: Kirigami.Theme.disabledTextColor
++                                    font: Kirigami.Theme.smallFont
++                                    font.weight: Font.DemiBold
++                                    elide: Text.ElideRight
++                                    Layout.maximumWidth: parent.width - countChip.width - groupChevron.width - Kirigami.Units.largeSpacing * 2
++                                }
++
++                                Rectangle {
++                                    id: countChip
++                                    implicitWidth: countLabel.implicitWidth + Kirigami.Units.smallSpacing * 2
++                                    implicitHeight: countLabel.implicitHeight + 2
++                                    radius: Kirigami.Units.cornerRadius
++                                    color: Qt.alpha(Kirigami.Theme.highlightColor, 0.16)
++
++                                    PlasmaComponents3.Label {
++                                        id: countLabel
++                                        anchors.centerIn: parent
++                                        text: delegate.groupChildrenCount
++                                        color: Kirigami.Theme.highlightColor
++                                        font: Kirigami.Theme.smallFont
++                                        font.weight: Font.DemiBold
++                                    }
++                                }
++
++                                Item { Layout.fillWidth: true }
++
++                                Kirigami.Icon {
++                                    id: groupChevron
++                                    implicitWidth: Kirigami.Units.iconSizes.small
++                                    implicitHeight: Kirigami.Units.iconSizes.small
++                                    source: delegate.isGroupExpanded ? "arrow-down" : "arrow-right"
++                                    color: Kirigami.Theme.disabledTextColor
++                                    isMask: true
++                                }
+                             }
+-                            closeButtonTooltip: i18n("Close Group")
+                         }
+                     }
+                     Component {
+@@ -626,6 +768,12 @@ PlasmaExtras.Representation {
+                         }
+                     }
+                 }
++
++                    Kirigami.Separator {
++                        Layout.fillWidth: true
++                        visible: delegate.index < list.count - 1
++                    }
++                }
+             }
+ 
+             Loader {
+diff --git a/applets/notifications/components/FooterLoader.qml b/applets/notifications/components/FooterLoader.qml
+index 489a643..727bbb2 100644
+--- a/applets/notifications/components/FooterLoader.qml
++++ b/applets/notifications/components/FooterLoader.qml
+@@ -19,6 +19,8 @@ Loader {
+ 
+     // Popup-only styling for the actions and jobs it contains
+     property bool roCard: false
++    // History-only compact styling for jobs
++    property bool roHistory: false
+ 
+     Layout.fillWidth: true
+     // implicitHeight, while used when preferredHeight is not set (-1),
+@@ -53,6 +55,7 @@ Loader {
+     Component {
+         id: jobComponent
+         JobItem {
++            roHistory: footerLoader.roHistory
+             modelInterface: footerLoader.modelInterface
+         }
+     }
+diff --git a/applets/notifications/components/JobItem.qml b/applets/notifications/components/JobItem.qml
+index 2f0b0e2..557b068 100644
+--- a/applets/notifications/components/JobItem.qml
++++ b/applets/notifications/components/JobItem.qml
+@@ -22,6 +22,7 @@ ColumnLayout {
+     id: jobItem
+ 
+     property ModelInterface modelInterface
++    property bool roHistory: false
+ 
+     readonly property int totalFiles: modelInterface.jobDetails && modelInterface.jobDetails.totalFiles || 0
+ 
+@@ -36,6 +37,7 @@ ColumnLayout {
+ 
+     SpeedChart {
+         id: speedChart
++        roHistory: jobItem.roHistory
+         Layout.fillWidth: true
+         modelInterface: jobItem.modelInterface
+         expanded: expandButton.checked
+@@ -187,7 +189,7 @@ ColumnLayout {
+         State {
+             when: jobItem.modelInterface.jobState === NotificationManager.Notifications.JobStateStopped
+             PropertyChanges {
+-                speedChart.visible: false
++                speedChart.visible: jobItem.roHistory && !jobItem.modelInterface.jobError
+             }
+             PropertyChanges {
+                 jobActionsRow.visible: false
+diff --git a/applets/notifications/components/SpeedChart.qml b/applets/notifications/components/SpeedChart.qml
+index 3ab06cb..c2e68f3 100644
+--- a/applets/notifications/components/SpeedChart.qml
++++ b/applets/notifications/components/SpeedChart.qml
+@@ -23,6 +23,7 @@ Item {
+ 
+     property ModelInterface modelInterface
+     property bool expanded
++    property bool roHistory: false
+ 
+     property int speed
+     property int averageSpeed
+@@ -63,7 +64,7 @@ Item {
+ 
+     Layout.minimumHeight: chartContainer.active ? Kirigami.Units.gridUnit * 10 :
+         // Even when indeterminate, we want to reserve the height for the text, otherwise it's too tightly spaced
+-        progressText.implicitHeight
++        (root.roHistory ? Math.max(4, progressBar.implicitHeight) : progressText.implicitHeight)
+ 
+     Layout.fillWidth: true
+ 
+@@ -249,11 +250,15 @@ Item {
+         PlasmaComponents3.ProgressBar {
+             id: progressBar
+ 
++            readonly property bool jobFinished: root.modelInterface.jobState === NotificationManager.Notifications.JobStateStopped
++                                                && !root.modelInterface.jobError
++
+             Layout.fillWidth: true
++            implicitHeight: root.roHistory ? 4 : implicitHeight
+ 
+             from: 0
+             to: 100
+-            value: root.modelInterface.percentage
++            value: jobFinished ? 100 : root.modelInterface.percentage
+             // TODO do we actually need the window visible check? perhaps I do because it can be in popup or expanded plasmoid
+             indeterminate: visible && Window.window && Window.window.visible && root.modelInterface.percentage < 1
+                            && root.modelInterface.jobState === NotificationManager.Notifications.JobStateRunning
+@@ -261,12 +266,38 @@ Item {
+                            && (root.modelInterface.jobDetails.processedBytes === 0 || root.modelInterface.jobDetails.totalBytes === 0)
+                            && root.modelInterface.jobDetails.processedFiles === 0
+                            //&& modelInterface.jobDetails.processedDirectories === 0
++
++            background: root.roHistory ? roProgressBg : null
++            contentItem: root.roHistory ? roProgressFill : null
++
++            Component {
++                id: roProgressBg
++                Rectangle {
++                    implicitHeight: 4
++                    radius: 2
++                    color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
++                }
++            }
++
++            Component {
++                id: roProgressFill
++                Item {
++                    implicitHeight: 4
++                    Rectangle {
++                        width: progressBar.indeterminate ? parent.width * 0.35 : progressBar.visualPosition * parent.width
++                        x: progressBar.indeterminate ? (parent.width - width) * 0.5 : 0
++                        height: parent.height
++                        radius: 2
++                        color: progressBar.jobFinished ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.highlightColor
++                    }
++                }
++            }
+         }
+ 
+         PlasmaComponents3.Label {
+             id: progressText
+ 
+-            visible: !progressBar.indeterminate
++            visible: !root.roHistory && !progressBar.indeterminate
+             // the || "0" is a workaround for the fact that 0 as number is falsey, and is wrongly considered a missing argument
+             // BUG: 451807
+             text: i18ndc("plasma_applet_org.kde.plasma.notifications", "Percentage of a job", "%1%", root.modelInterface.percentage || "0")
+diff --git a/applets/notifications/delegates/DelegateHistory.qml b/applets/notifications/delegates/DelegateHistory.qml
+index 7b772c5..9de2bf5 100644
+--- a/applets/notifications/delegates/DelegateHistory.qml
++++ b/applets/notifications/delegates/DelegateHistory.qml
+@@ -8,6 +8,9 @@
+ import QtQuick
+ import QtQuick.Layouts
+ 
++import org.kde.kirigami as Kirigami
++import org.kde.notificationmanager as NotificationManager
++
+ import "../components" as Components
+ 
+ 
+@@ -18,47 +21,110 @@ BaseDelegate {
+     icon: icon
+     footer: footerLoader.item as Item
+     columns: 2
++    columnSpacing: Kirigami.Units.largeSpacing
++    rowSpacing: 0
+ 
+-    Components.NotificationHeader {
+-        Layout.fillWidth: true
++    readonly property bool critical: modelInterface.urgency === NotificationManager.Notifications.CriticalUrgency
++    readonly property bool runningJob: modelInterface.notificationType === NotificationManager.Notifications.JobType
++                                       && modelInterface.jobState === NotificationManager.Notifications.JobStateRunning
++
++    // Subtle row tint for running jobs or critical notifications
++    Rectangle {
++        Layout.row: 0
++        Layout.column: 0
+         Layout.columnSpan: 2
+-        modelInterface: delegateRoot.modelInterface
++        Layout.fillWidth: true
++        Layout.fillHeight: true
++        z: -1
++        visible: delegateRoot.critical || delegateRoot.runningJob
++        color: delegateRoot.critical
++            ? Qt.alpha(Kirigami.Theme.negativeTextColor, 0.06)
++            : Qt.alpha(Kirigami.Theme.highlightColor, 0.05)
+     }
+ 
++    // 32 px rounded icon tile
++    Rectangle {
++        id: iconContainer
+ 
+-    Components.Summary {
+-        id: summary
+-        Layout.fillWidth: true
+-        Layout.row: 1
++        Layout.row: 0
+         Layout.column: 0
+-        modelInterface: delegateRoot.modelInterface
+-    }
++        Layout.alignment: Qt.AlignTop
++        Layout.margins: Kirigami.Units.largeSpacing
++        Layout.rightMargin: 0
+ 
+-    Components.Icon {
+-        id: icon
+-        Layout.row: 1
+-        Layout.column: 1
+-        Layout.rowSpan: 2
+-        modelInterface: delegateRoot.modelInterface
+-    }
++        implicitWidth: Kirigami.Units.iconSizes.medium
++        implicitHeight: Kirigami.Units.iconSizes.medium
++        radius: Kirigami.Units.cornerRadius * 1.5
++        color: delegateRoot.critical ? Kirigami.Theme.negativeBackgroundColor : Kirigami.Theme.alternateBackgroundColor
++        visible: icon.visible
+ 
+-    Components.Body {
+-        id: bodyLabel
+-        Layout.fillWidth: true
+-        Layout.row: summary.visible ? 2 : 1
+-        Layout.column: 0
+-        visible: delegateRoot.hasBodyText
+-        modelInterface: delegateRoot.modelInterface
++        Components.Icon {
++            id: icon
++            anchors.centerIn: parent
++            width: Kirigami.Units.iconSizes.smallMedium
++            height: Kirigami.Units.iconSizes.smallMedium
++            color: delegateRoot.critical ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
++            fallbackToApplicationIcon: !(delegateRoot.modelInterface.jobDetails?.effectiveDestUrl ?? false)
++            modelInterface: delegateRoot.modelInterface
++        }
+     }
+ 
+-    Components.FooterLoader {
+-        id: footerLoader
++    ColumnLayout {
++        Layout.row: 0
++        Layout.column: 1
+         Layout.fillWidth: true
+-        Layout.row: 3
+-        Layout.column: 0
+-        Layout.columnSpan: 2
+-        modelInterface: delegateRoot.modelInterface
+-        iconContainerItem: icon
++        Layout.margins: Kirigami.Units.largeSpacing
++        Layout.leftMargin: iconContainer.visible ? 0 : Kirigami.Units.largeSpacing
++        spacing: Math.round(Kirigami.Units.smallSpacing / 2)
++
++        RowLayout {
++            Layout.fillWidth: true
++            spacing: Kirigami.Units.smallSpacing
++
++            Kirigami.Heading {
++                Layout.fillWidth: true
++                level: 5
++                color: Kirigami.Theme.disabledTextColor
++                textFormat: Text.PlainText
++                elide: Text.ElideMiddle
++                maximumLineCount: 1
++                text: delegateRoot.modelInterface.applicationName
++                      + (delegateRoot.modelInterface.originName ? " · " + delegateRoot.modelInterface.originName : "")
++                      + (headingButtons.ageText ? " · " + headingButtons.ageText : "")
++            }
++
++            Components.HeadingButtons {
++                id: headingButtons
++                modelInterface: delegateRoot.modelInterface
++                showAge: false
++            }
++        }
++
++        Components.Summary {
++            id: summary
++            Layout.fillWidth: true
++            font.weight: Font.Bold
++            font.bold: true
++            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.05
++            modelInterface: delegateRoot.modelInterface
++        }
++
++        Components.Body {
++            id: bodyLabel
++            Layout.fillWidth: true
++            color: Kirigami.Theme.disabledTextColor
++            visible: delegateRoot.hasBodyText
++            modelInterface: delegateRoot.modelInterface
++        }
++
++        Components.FooterLoader {
++            id: footerLoader
++            Layout.fillWidth: true
++            Layout.topMargin: Kirigami.Units.smallSpacing
++            roCard: true
++            roHistory: true
++            modelInterface: delegateRoot.modelInterface
++            iconContainerItem: icon
++        }
+     }
+ }
+-
+diff --git a/applets/notifications/delegates/DelegateHistoryGrouped.qml b/applets/notifications/delegates/DelegateHistoryGrouped.qml
+index 2df7c36..0e4f5c4 100644
+--- a/applets/notifications/delegates/DelegateHistoryGrouped.qml
++++ b/applets/notifications/delegates/DelegateHistoryGrouped.qml
+@@ -9,6 +9,7 @@ import QtQuick
+ import QtQuick.Layouts
+ 
+ import org.kde.kirigami as Kirigami
++import org.kde.notificationmanager as NotificationManager
+ 
+ import "../components" as Components
+ 
+@@ -19,73 +20,105 @@ BaseDelegate {
+     body: bodyLabel
+     icon: icon
+     footer: footerLoader.item as Item
+-    columns: 3
++    columns: 2
++    columnSpacing: Kirigami.Units.largeSpacing
++    rowSpacing: 0
+ 
+-    Item {
++    readonly property bool critical: modelInterface.urgency === NotificationManager.Notifications.CriticalUrgency
++
++    Rectangle {
++        Layout.row: 0
++        Layout.column: 0
++        Layout.columnSpan: 2
++        Layout.fillWidth: true
+         Layout.fillHeight: true
+-        Layout.topMargin: Kirigami.Units.smallSpacing
+-        Layout.rowSpan: 3
+-        implicitWidth: Kirigami.Units.iconSizes.small
+-
+-        // Not using the Plasma theme's vertical line SVG because we want something thicker
+-        // than a hairline, and thickening a thin line SVG does not necessarily look good
+-        // with all Plasma themes.
+-        Rectangle {
+-            anchors {
+-                top: parent.top
+-                bottom: parent.bottom
+-                horizontalCenter: parent.horizontalCenter
+-            }
+-            width: 3
+-            // TODO: use separator color here, once that color role is implemented
+-            color: Kirigami.Theme.textColor
+-            opacity: 0.2
+-        }
++        z: -1
++        visible: delegateRoot.critical
++        color: Qt.alpha(Kirigami.Theme.negativeTextColor, 0.06)
+     }
+ 
+-    RowLayout {
+-        id: summaryRow
++    Rectangle {
++        id: iconContainer
++
++        Layout.row: 0
++        Layout.column: 0
++        Layout.alignment: Qt.AlignTop
++        Layout.margins: Kirigami.Units.largeSpacing
++        Layout.rightMargin: 0
++
++        implicitWidth: Kirigami.Units.iconSizes.medium
++        implicitHeight: Kirigami.Units.iconSizes.medium
++        radius: Kirigami.Units.cornerRadius * 1.5
++        color: delegateRoot.critical ? Kirigami.Theme.negativeBackgroundColor : Kirigami.Theme.alternateBackgroundColor
++        visible: icon.visible
++
++        Components.Icon {
++            id: icon
++            anchors.centerIn: parent
++            width: Kirigami.Units.iconSizes.smallMedium
++            height: Kirigami.Units.iconSizes.smallMedium
++            color: delegateRoot.critical ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
++            fallbackToApplicationIcon: !(delegateRoot.modelInterface.jobDetails?.effectiveDestUrl ?? false)
++            modelInterface: delegateRoot.modelInterface
++        }
++    }
+ 
++    ColumnLayout {
++        Layout.row: 0
++        Layout.column: 1
+         Layout.fillWidth: true
+-        Layout.columnSpan: 2
++        Layout.margins: Kirigami.Units.largeSpacing
++        Layout.leftMargin: iconContainer.visible ? 0 : Kirigami.Units.largeSpacing
++        spacing: Math.round(Kirigami.Units.smallSpacing / 2)
++
++        RowLayout {
++            Layout.fillWidth: true
++            spacing: Kirigami.Units.smallSpacing
++
++            Kirigami.Heading {
++                Layout.fillWidth: true
++                level: 5
++                color: Kirigami.Theme.disabledTextColor
++                textFormat: Text.PlainText
++                elide: Text.ElideMiddle
++                maximumLineCount: 1
++                text: delegateRoot.modelInterface.applicationName
++                      + (delegateRoot.modelInterface.originName ? " · " + delegateRoot.modelInterface.originName : "")
++                      + (headingElement.ageText ? " · " + headingElement.ageText : "")
++            }
++
++            Components.HeadingButtons {
++                id: headingElement
++                modelInterface: delegateRoot.modelInterface
++                showAge: false
++            }
++        }
+ 
+         Components.Summary {
+             id: summaryLabel
+-
+-            Layout.topMargin: lineCount > 1 ? Math.max(0, (headingElement.implicitHeight - metrics.height) / 2) : 0
+-
++            Layout.fillWidth: true
++            font.weight: Font.Bold
++            font.bold: true
++            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.05
+             modelInterface: delegateRoot.modelInterface
+         }
+ 
+-        Item {Layout.fillWidth: true}
+-
+-        Components.HeadingButtons {
+-            id: headingElement
+-            Layout.alignment: Qt.AlignRight | Qt.AlignTop
++        Components.Body {
++            id: bodyLabel
++            Layout.fillWidth: true
++            color: Kirigami.Theme.disabledTextColor
++            visible: delegateRoot.hasBodyText
+             modelInterface: delegateRoot.modelInterface
+         }
+-    }
+ 
+-    Components.Body {
+-        id: bodyLabel
+-        Layout.fillWidth: true
+-        visible: delegateRoot.hasBodyText
+-        modelInterface: delegateRoot.modelInterface
+-    }
+-
+-    Components.Icon {
+-        id: icon
+-        Layout.row: 1
+-        Layout.column: 2
+-        modelInterface: delegateRoot.modelInterface
+-    }
+-
+-    Components.FooterLoader {
+-        id: footerLoader
+-        Layout.fillWidth: true
+-        Layout.columnSpan: 2
+-        modelInterface: delegateRoot.modelInterface
+-        iconContainerItem: icon
++        Components.FooterLoader {
++            id: footerLoader
++            Layout.fillWidth: true
++            Layout.topMargin: Kirigami.Units.smallSpacing
++            roCard: true
++            roHistory: true
++            modelInterface: delegateRoot.modelInterface
++            iconContainerItem: icon
++        }
+     }
+ }
+-

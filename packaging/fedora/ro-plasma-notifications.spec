@@ -17,6 +17,7 @@ Source1:        standalone-CMakeLists.txt
 # Ro patches, in order (tests/check-spec.sh checks that every patches/plasma-workspace/*.patch is listed)
 Patch0:         0001-notifications-ro-plugin-id.patch
 Patch1:         0002-notifications-ro-popup-design.patch
+Patch2:         0003-notifications-ro-history-g2.patch
 
 BuildRequires:  cmake
 BuildRequires:  extra-cmake-modules
@@ -77,3 +78,7 @@ cp %{SOURCE1} CMakeLists.txt
   name and relative time header, bold summary, secondary body text, pill
   action buttons (first one highlighted), no timeout line and no critical
   stripe. The history view and the notification backend are unchanged.
+- History popup gets the G2 "Lacivert başlık" look: navy header band with
+  Notifications title, Do Not Disturb switch, Clear All pill and settings
+  button; compact separator-divided rows with 32 px icon tiles, group
+  caption chips and thin 4 px job progress bars.
