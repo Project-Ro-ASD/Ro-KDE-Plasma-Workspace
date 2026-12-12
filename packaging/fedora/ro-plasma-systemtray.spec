@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-systemtray
-Version:        0.2.0
+Version:        0.2.1
 Release:        1%{?dist}
 Summary:        Ro-ASD system tray applet, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -81,6 +81,11 @@ done
 %{_qt6_qmldir}/org/ro/private/systemtray/
 
 %changelog
+* Sat Dec 12 2026 Project Ro-ASD <contact@roasd.org> - 0.2.1-1
+- Control Center's icons use the tray's own cell length, so the gap between
+  the app icons and Control Center is even; right click on them opens
+  Control Center's menu with "Configure…" (0005).
+
 * Sat Dec 12 2026 Project Ro-ASD <contact@roasd.org> - 0.2.0-1
 - Unified tray (TEP-15): hosts Ro Control Center (org.ro.controlcenter) next
   to the arrow; the arrow, app icons and Control Center icons form one group
