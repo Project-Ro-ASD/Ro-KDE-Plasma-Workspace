@@ -12,3 +12,4 @@
 - Upstreamable: no, Ro-specific design.
 - Verification: built in the Fedora 44 `ro-breeze-build` container and tested in a nested Plasma session alongside `org.ro.notifications`.
 - Upgrade risk: medium; `ExpandedRepresentation.qml` and `main.qml` are touched. Rebase against upstream changes on the next Plasma release.
+- Follow-up (0.2.3): the header "..." button keeps KDE's action filter (visible, not separators, not Configure) and its pressed state follows the menu again.

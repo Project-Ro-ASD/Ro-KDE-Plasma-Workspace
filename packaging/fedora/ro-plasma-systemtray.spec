@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-systemtray
-Version:        0.2.2
+Version:        0.2.3
 Release:        1%{?dist}
 Summary:        Ro-ASD system tray applet, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -82,6 +82,10 @@ done
 %{_qt6_qmldir}/org/ro/private/systemtray/
 
 %changelog
+* Sat Dec 12 2026 Project Ro-ASD <contact@roasd.org> - 0.2.3-1
+- The "..." menu in an opened tray item's header opens and closes with one
+  click again; it lists only visible actions and no second "Configure" (0002).
+
 * Sat Dec 12 2026 Project Ro-ASD <contact@roasd.org> - 0.2.2-1
 - The gap between the app icons and Control Center's icons matches the
   others: no extra end padding while Control Center is in the tray (0006).

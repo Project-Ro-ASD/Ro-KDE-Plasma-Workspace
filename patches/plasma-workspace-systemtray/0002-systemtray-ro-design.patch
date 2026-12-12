@@ -115,7 +115,7 @@ index 7e29cb1..ad4a1c7 100644
          }
      }
  
-@@ -42,261 +111,815 @@ Item {
+@@ -42,261 +111,820 @@ Item {
      ColumnLayout {
          id: expandedRepresentation
          anchors.fill: parent
@@ -406,14 +406,19 @@ index 7e29cb1..ad4a1c7 100644
 +                        if (!applet) {
 +                            return [];
 +                        }
++                        // Ro: same filter as KDE; Configure has its own button, hidden actions stay out.
 +                        return applet.Plasmoid.contextualActions.filter(action => {
-+                            return !action.isSeparator && action.priority < PlasmaCore.Action.HighPriority;
++                            return action.visible && !action.isSeparator
++                                && action.priority < PlasmaCore.Action.HighPriority
++                                && action !== applet.Plasmoid.internalAction("configure");
 +                        });
 +                    }
 +                    visible: applet !== null && actions.length > 0
 +                    readonly property PlasmaCore.Action singleAction: actions.length === 1 ? actions[0] : null
 +                    readonly property bool showAsMenu: singleAction === null || singleAction.icon.name === ""
 +                    checkable: showAsMenu
++                    // Pressed state follows the menu, so closing it by clicking outside does not leave it pressed.
++                    checked: showAsMenu && configMenu.status !== PlasmaExtras.Menu.Closed
 +
 +                    leftPadding: Kirigami.Units.smallSpacing
 +                    rightPadding: Kirigami.Units.smallSpacing
