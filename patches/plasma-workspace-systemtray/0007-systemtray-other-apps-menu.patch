@@ -1,0 +1,117 @@
+--- a/applets/systemtray/qml/ExpandedRepresentation.qml
++++ b/applets/systemtray/qml/ExpandedRepresentation.qml
+@@ -50,6 +50,39 @@
+         }
+     }
+ 
++    // Ro: KDE'nin ConfigGeneral.qml updateVisibility mantığıyla aynı şekilde
++    // öğeyi panelde göster (shown) ya da gizle/devre dışı bırak (disabled) listelerine yazar.
++    function setTrayItemVisibility(itemId, itemType, visibility) {
++        if (!itemId) {
++            return;
++        }
++        const shown = Array.from(Plasmoid.configuration.shownItems || []).filter(id => id !== itemId);
++        const hidden = Array.from(Plasmoid.configuration.hiddenItems || []).filter(id => id !== itemId);
++        const extra = Array.from(Plasmoid.configuration.extraItems || []).filter(id => id !== itemId);
++        const disabled = Array.from(Plasmoid.configuration.disabledStatusNotifiers || []).filter(id => id !== itemId);
++
++        if (visibility === "auto") {
++            // Panelden kaldır: KDE'nin "duruma göre göster" seçeneği
++            if (itemType === "Plasmoid") {
++                extra.push(itemId);
++            }
++        } else if (visibility === "shown") {
++            if (itemType === "Plasmoid") {
++                extra.push(itemId);
++            }
++            shown.push(itemId);
++        } else if (visibility === "disabled") {
++            if (itemType === "StatusNotifier") {
++                disabled.push(itemId);
++            }
++        }
++
++        Plasmoid.configuration.shownItems = shown;
++        Plasmoid.configuration.hiddenItems = hidden;
++        Plasmoid.configuration.extraItems = extra;
++        Plasmoid.configuration.disabledStatusNotifiers = disabled;
++    }
++
+     property real popupTopPadding: 0
+     property real popupLeftPadding: 0
+     property real popupRightPadding: 0
+@@ -196,6 +229,9 @@
+ 
+                         readonly property string itemType: model.itemType || ""
+                         readonly property var itemApplet: model.applet ?? null
++                        readonly property string itemId: model.itemId
++                            || (itemType === "Plasmoid" ? (itemApplet?.Plasmoid?.pluginName ?? "") : (model.Id ?? ""))
++                        readonly property bool shownInPanel: (Plasmoid.configuration.shownItems || []).indexOf(itemId) !== -1
+                         readonly property string subLine: {
+                             const s = model.ToolTipSubTitle || model.ToolTipTitle || (itemApplet?.Plasmoid?.toolTipSubText ?? "");
+                             if (!s) {
+@@ -215,8 +251,15 @@
+                             id: cardMouse
+                             anchors.fill: parent
+                             hoverEnabled: true
++                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                             cursorShape: Qt.PointingHandCursor
+-                            onClicked: {
++                            onClicked: mouse => {
++                                if (mouse.button === Qt.RightButton) {
++                                    if (root.controlCenterApplet) {
++                                        cardMenu.popup(itemCard, mouse.x, mouse.y);
++                                    }
++                                    return;
++                                }
+                                 if (itemCard.itemType === "Plasmoid" && itemCard.itemApplet) {
+                                     systemTrayState.setActiveApplet(itemCard.itemApplet, itemCard.index);
+                                 } else if (itemCard.itemType === "StatusNotifier") {
+@@ -228,6 +271,47 @@
+                                     }
+                                 }
+                             }
++                        }
++
++                        // Ro: "Diğer uygulamalar" kartları için sağ tık bağlam menüsü
++                        PlasmaComponents.Menu {
++                            id: cardMenu
++
++                            PlasmaComponents.MenuItem {
++                                text: itemCard.shownInPanel
++                                    ? (Qt.locale().name.startsWith("tr") ? "Panelden kaldır" : i18n("Remove from panel"))
++                                    : (Qt.locale().name.startsWith("tr") ? "Panelde göster" : i18n("Show in panel"))
++                                onTriggered: popup.setTrayItemVisibility(itemCard.itemId, itemCard.itemType, itemCard.shownInPanel ? "auto" : "shown")
++                            }
++
++                            PlasmaComponents.MenuItem {
++                                text: Qt.locale().name.startsWith("tr") ? "Gizle" : i18n("Hide")
++                                onTriggered: popup.setTrayItemVisibility(itemCard.itemId, itemCard.itemType, "disabled")
++                            }
++
++                            PlasmaComponents.MenuItem {
++                                visible: itemCard.itemType === "StatusNotifier"
++                                height: visible ? implicitHeight : 0
++                                text: Qt.locale().name.startsWith("tr") ? "Uygulama menüsü" : i18n("Application menu")
++                                onTriggered: {
++                                    const pos = Plasmoid.popupPosition(itemCard, itemCard.width / 2, itemCard.height / 2);
++                                    Plasmoid.openContextMenu(itemCard.model.DataEngineSource, pos, itemCard);
++                                }
++                            }
++
++                            PlasmaComponents.MenuItem {
++                                visible: itemCard.itemType === "Plasmoid" && itemCard.itemApplet !== null
++                                height: visible ? implicitHeight : 0
++                                text: Qt.locale().name.startsWith("tr") ? "Yapılandır…" : i18n("Configure…")
++                                onTriggered: {
++                                    const cfgAction = itemCard.itemApplet?.Plasmoid?.internalAction("configure");
++                                    if (cfgAction) {
++                                        cfgAction.trigger();
++                                    } else {
++                                        Plasmoid.showPlasmoidMenu(itemCard.itemApplet, 0, 0);
++                                    }
++                                }
++                            }
+                         }
+ 
+                         RowLayout {
