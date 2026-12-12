@@ -1,0 +1,552 @@
+diff --git a/applets/systemtray/qml/ExpandedRepresentation.qml b/applets/systemtray/qml/ExpandedRepresentation.qml
+index ad4a1c7..8f5d005 100644
+--- a/applets/systemtray/qml/ExpandedRepresentation.qml
++++ b/applets/systemtray/qml/ExpandedRepresentation.qml
+@@ -21,12 +21,35 @@ import org.kde.plasma.plasmoid
+ Item {
+     id: popup
+ 
+-    Layout.minimumWidth: Kirigami.Units.gridUnit * 22
++    // Ro: Control Center's own size while it fills the tray popup
++    readonly property bool controlCenterOpen: root.controlCenterApplet !== null && systemTrayState.activeApplet === root.controlCenterApplet
++    readonly property Item controlCenterFull: root.controlCenterApplet?.fullRepresentationItem ?? null
++
++    Layout.minimumWidth: controlCenterFull
++        ? Math.max(Kirigami.Units.gridUnit * 22, controlCenterFull.Layout.preferredWidth)
++        : Kirigami.Units.gridUnit * 22
+     Layout.minimumHeight: Layout.preferredHeight
+-    Layout.preferredHeight: systemTrayState.activeApplet
++    Layout.preferredHeight: controlCenterOpen && controlCenterFull
++        ? controlCenterFull.Layout.preferredHeight
++        : systemTrayState.activeApplet
+         ? Kirigami.Units.gridUnit * 24
+         : Math.min(Kirigami.Units.gridUnit * 32, headerBand.implicitHeight - popup.popupTopPadding + contentCol.implicitHeight)
+ 
++    // Ro: with Control Center in the tray the "Other" cards are built at the bottom of its home page
++    function attachOtherSection() {
++        const applet = root.controlCenterApplet;
++        if (applet && "trayFooter" in applet) {
++            applet.trayFooter = otherSectionComponent;
++        }
++    }
++    Component.onCompleted: attachOtherSection()
++    Connections {
++        target: root
++        function onControlCenterAppletChanged() {
++            popup.attachOtherSection();
++        }
++    }
++
+     property real popupTopPadding: 0
+     property real popupLeftPadding: 0
+     property real popupRightPadding: 0
+@@ -107,6 +130,158 @@ Item {
+         }
+     }
+ 
++    // Ro: everything Control Center does not show itself: app icons (all of them) and hidden applets
++    KItemModels.KSortFilterProxyModel {
++        id: otherAppsModel
++        sourceModel: Plasmoid.systemTrayModel
++        filterRowCallback: (sourceRow, sourceParent) => {
++            const idx = sourceModel.index(sourceRow, 0, sourceParent);
++            const itemType = sourceModel.data(idx, Qt.UserRole + 1); // BaseRole::ItemType
++            const itemId = sourceModel.data(idx, Qt.UserRole + 2); // BaseRole::ItemId
++            const status = sourceModel.data(idx, Qt.UserRole + 6); // BaseRole::EffectiveStatus
++            if (itemId === root.controlCenterId || itemId === "org.ro.notifications" || itemId === "org.kde.plasma.notifications"
++                    || status === PlasmaCore.Types.HiddenStatus) {
++                return false;
++            }
++            // Applets shown in the panel keep their item there; only hidden ones can open from the list
++            return itemType === "StatusNotifier" || status === PlasmaCore.Types.PassiveStatus;
++        }
++    }
++
++    // "Other" cards: below the notifications, or at the bottom of Control Center's home page
++    Component {
++        id: otherSectionComponent
++
++        ColumnLayout {
++            id: otherSection
++            // Inside Control Center the page supplies the side margins
++            readonly property real sideMargin: root.controlCenterApplet ? 0 : Kirigami.Units.largeSpacing * 1.5
++            Layout.fillWidth: true
++            visible: otherRepeater.count > 0
++            spacing: 0
++
++            // "Diğer" section caption
++            PlasmaComponents.Label {
++                Layout.fillWidth: true
++                Layout.leftMargin: otherSection.sideMargin
++                Layout.rightMargin: otherSection.sideMargin
++                Layout.topMargin: Kirigami.Units.largeSpacing
++                Layout.bottomMargin: Kirigami.Units.smallSpacing
++                text: root.controlCenterApplet
++                    ? (Qt.locale().name.startsWith("tr") ? "Diğer uygulamalar" : i18n("Other applications"))
++                    : (Qt.locale().name.startsWith("tr") ? "Diğer" : i18n("Other"))
++                color: Kirigami.Theme.disabledTextColor
++                font.pointSize: Kirigami.Theme.smallFont.pointSize
++                font.weight: Font.DemiBold
++            }
++
++            // 2-column grid of remaining hidden tray items
++            GridLayout {
++                Layout.fillWidth: true
++                Layout.leftMargin: otherSection.sideMargin
++                Layout.rightMargin: otherSection.sideMargin
++                Layout.bottomMargin: Kirigami.Units.largeSpacing
++                columns: 2
++                columnSpacing: Kirigami.Units.smallSpacing
++                rowSpacing: Kirigami.Units.smallSpacing
++
++                Repeater {
++                    id: otherRepeater
++                    model: root.controlCenterApplet ? otherAppsModel : otherHiddenModel
++
++                    delegate: Rectangle {
++                        id: itemCard
++                        required property int index
++                        required property var model
++
++                        readonly property string itemType: model.itemType || ""
++                        readonly property var itemApplet: model.applet ?? null
++                        readonly property string subLine: {
++                            const s = model.ToolTipSubTitle || model.ToolTipTitle || (itemApplet?.Plasmoid?.toolTipSubText ?? "");
++                            if (!s) {
++                                return "";
++                            }
++                            return String(s).split("\n")[0].trim();
++                        }
++
++                        Layout.fillWidth: true
++                        implicitHeight: cardRow.implicitHeight + Kirigami.Units.largeSpacing * 1.5
++                        radius: Kirigami.Units.cornerRadius * 1.5
++                        color: cardMouse.containsMouse ? popup.glassRaisedColor : popup.glassColor
++                        border.width: 1
++                        border.color: popup.glassBorderColor
++
++                        MouseArea {
++                            id: cardMouse
++                            anchors.fill: parent
++                            hoverEnabled: true
++                            cursorShape: Qt.PointingHandCursor
++                            onClicked: {
++                                if (itemCard.itemType === "Plasmoid" && itemCard.itemApplet) {
++                                    systemTrayState.setActiveApplet(itemCard.itemApplet, itemCard.index);
++                                } else if (itemCard.itemType === "StatusNotifier") {
++                                    const pos = Plasmoid.popupPosition(itemCard, itemCard.width / 2, itemCard.height / 2);
++                                    if (itemCard.model.ItemIsMenu) {
++                                        Plasmoid.openContextMenu(itemCard.model.DataEngineSource, pos, itemCard);
++                                    } else {
++                                        Plasmoid.activate(itemCard.model.DataEngineSource, pos, itemCard);
++                                    }
++                                }
++                            }
++                        }
++
++                        RowLayout {
++                            id: cardRow
++                            anchors {
++                                fill: parent
++                                margins: Kirigami.Units.largeSpacing * 0.75
++                            }
++                            spacing: Kirigami.Units.smallSpacing
++
++                            Rectangle {
++                                implicitWidth: 28
++                                implicitHeight: 28
++                                radius: Kirigami.Units.cornerRadius
++                                color: Qt.alpha(Kirigami.Theme.textColor, 0.07)
++
++                                Kirigami.Icon {
++                                    anchors.centerIn: parent
++                                    width: 18
++                                    height: 18
++                                    source: itemCard.model.decoration || itemCard.model.IconName || itemCard.model.Icon || ""
++                                }
++                            }
++
++                            ColumnLayout {
++                                Layout.fillWidth: true
++                                spacing: 1
++
++                                PlasmaComponents.Label {
++                                    Layout.fillWidth: true
++                                    text: itemCard.model.displayText || itemCard.model.Title || itemCard.model.ToolTipTitle || ""
++                                    font.weight: Font.DemiBold
++                                    font.pointSize: Kirigami.Theme.smallFont.pointSize
++                                    elide: Text.ElideRight
++                                    maximumLineCount: 1
++                                }
++
++                                PlasmaComponents.Label {
++                                    Layout.fillWidth: true
++                                    visible: itemCard.subLine !== ""
++                                    text: itemCard.subLine
++                                    color: Kirigami.Theme.disabledTextColor
++                                    font.pointSize: Kirigami.Theme.smallFont.pointSize * 0.92
++                                    elide: Text.ElideRight
++                                    maximumLineCount: 1
++                                }
++                            }
++                        }
++                    }
++                }
++            }
++        }
++    }
++
+     // Main content layout
+     ColumnLayout {
+         id: expandedRepresentation
+@@ -116,6 +291,7 @@ Item {
+         // Navy header band flush with the popup top/left/right edges
+         Rectangle {
+             id: headerBand
++            visible: !popup.controlCenterOpen
+             Layout.fillWidth: true
+             Layout.leftMargin: -popup.popupLeftPadding
+             Layout.rightMargin: -popup.popupRightPadding
+@@ -185,7 +361,7 @@ Item {
+ 
+                     onClicked: if (typeof systemTrayState.activeApplet?.backAction !== "undefined" && systemTrayState.activeApplet.backAction.enabled) {
+                         systemTrayState.activeApplet?.backAction.trigger()
+-                    } else {
++                    } else if (!root.openControlCenter("")) {
+                         systemTrayState.setActiveApplet(null)
+                     }
+                 }
+@@ -786,121 +962,11 @@ Item {
+                     Layout.fillWidth: true
+                 }
+ 
+-                // "Diğer" section caption
+-                PlasmaComponents.Label {
+-                    Layout.fillWidth: true
+-                    Layout.leftMargin: Kirigami.Units.largeSpacing * 1.5
+-                    Layout.rightMargin: Kirigami.Units.largeSpacing * 1.5
+-                    Layout.topMargin: Kirigami.Units.largeSpacing
+-                    Layout.bottomMargin: Kirigami.Units.smallSpacing
+-                    text: Qt.locale().name.startsWith("tr") ? "Diğer" : i18n("Other")
+-                    color: Kirigami.Theme.disabledTextColor
+-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+-                    font.weight: Font.DemiBold
+-                }
+-
+-                // 2-column grid of remaining hidden tray items
+-                GridLayout {
++                Loader {
+                     Layout.fillWidth: true
+-                    Layout.leftMargin: Kirigami.Units.largeSpacing * 1.5
+-                    Layout.rightMargin: Kirigami.Units.largeSpacing * 1.5
+-                    Layout.bottomMargin: Kirigami.Units.largeSpacing
+-                    columns: 2
+-                    columnSpacing: Kirigami.Units.smallSpacing
+-                    rowSpacing: Kirigami.Units.smallSpacing
+-
+-                    Repeater {
+-                        model: otherHiddenModel
+-
+-                        delegate: Rectangle {
+-                            id: itemCard
+-                            required property int index
+-                            required property var model
+-
+-                            readonly property string itemType: model.itemType || ""
+-                            readonly property var itemApplet: model.applet ?? null
+-                            readonly property string subLine: {
+-                                const s = model.ToolTipSubTitle || model.ToolTipTitle || (itemApplet?.Plasmoid?.toolTipSubText ?? "");
+-                                if (!s) {
+-                                    return "";
+-                                }
+-                                return String(s).split("\n")[0].trim();
+-                            }
+-
+-                            Layout.fillWidth: true
+-                            implicitHeight: cardRow.implicitHeight + Kirigami.Units.largeSpacing * 1.5
+-                            radius: Kirigami.Units.cornerRadius * 1.5
+-                            color: cardMouse.containsMouse ? popup.glassRaisedColor : popup.glassColor
+-                            border.width: 1
+-                            border.color: popup.glassBorderColor
+-
+-                            MouseArea {
+-                                id: cardMouse
+-                                anchors.fill: parent
+-                                hoverEnabled: true
+-                                cursorShape: Qt.PointingHandCursor
+-                                onClicked: {
+-                                    if (itemCard.itemType === "Plasmoid" && itemCard.itemApplet) {
+-                                        systemTrayState.setActiveApplet(itemCard.itemApplet, itemCard.index);
+-                                    } else if (itemCard.itemType === "StatusNotifier") {
+-                                        const pos = Plasmoid.popupPosition(itemCard, itemCard.width / 2, itemCard.height / 2);
+-                                        if (itemCard.model.ItemIsMenu) {
+-                                            Plasmoid.openContextMenu(itemCard.model.DataEngineSource, pos, itemCard);
+-                                        } else {
+-                                            Plasmoid.activate(itemCard.model.DataEngineSource, pos, itemCard);
+-                                        }
+-                                    }
+-                                }
+-                            }
+-
+-                            RowLayout {
+-                                id: cardRow
+-                                anchors {
+-                                    fill: parent
+-                                    margins: Kirigami.Units.largeSpacing * 0.75
+-                                }
+-                                spacing: Kirigami.Units.smallSpacing
+-
+-                                Rectangle {
+-                                    implicitWidth: 28
+-                                    implicitHeight: 28
+-                                    radius: Kirigami.Units.cornerRadius
+-                                    color: Qt.alpha(Kirigami.Theme.textColor, 0.07)
+-
+-                                    Kirigami.Icon {
+-                                        anchors.centerIn: parent
+-                                        width: 18
+-                                        height: 18
+-                                        source: itemCard.model.decoration || itemCard.model.IconName || itemCard.model.Icon || ""
+-                                    }
+-                                }
+-
+-                                ColumnLayout {
+-                                    Layout.fillWidth: true
+-                                    spacing: 1
+-
+-                                    PlasmaComponents.Label {
+-                                        Layout.fillWidth: true
+-                                        text: itemCard.model.displayText || itemCard.model.Title || itemCard.model.ToolTipTitle || ""
+-                                        font.weight: Font.DemiBold
+-                                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+-                                        elide: Text.ElideRight
+-                                        maximumLineCount: 1
+-                                    }
+-
+-                                    PlasmaComponents.Label {
+-                                        Layout.fillWidth: true
+-                                        visible: itemCard.subLine !== ""
+-                                        text: itemCard.subLine
+-                                        color: Kirigami.Theme.disabledTextColor
+-                                        font.pointSize: Kirigami.Theme.smallFont.pointSize * 0.92
+-                                        elide: Text.ElideRight
+-                                        maximumLineCount: 1
+-                                    }
+-                                }
+-                            }
+-                        }
+-                    }
++                    active: root.controlCenterApplet === null
++                    visible: active
++                    sourceComponent: otherSectionComponent
+                 }
+             }
+         }
+diff --git a/applets/systemtray/qml/ExpanderArrow.qml b/applets/systemtray/qml/ExpanderArrow.qml
+index 89fc090..a11c4bb 100644
+--- a/applets/systemtray/qml/ExpanderArrow.qml
++++ b/applets/systemtray/qml/ExpanderArrow.qml
+@@ -24,7 +24,7 @@ PlasmaCore.ToolTipArea {
+     Accessible.name: subText
+     Accessible.description: i18n("Show all the items in the system tray in a popup")
+     Accessible.role: Accessible.Button
+-    Accessible.onPressAction: systemTrayState.expanded = !systemTrayState.expanded
++    Accessible.onPressAction: toggle(systemTrayState.expanded)
+ 
+     Keys.onPressed: event => {
+         switch (event.key) {
+@@ -32,7 +32,7 @@ PlasmaCore.ToolTipArea {
+         case Qt.Key_Enter:
+         case Qt.Key_Return:
+         case Qt.Key_Select:
+-            systemTrayState.expanded = !systemTrayState.expanded;
++            toggle(systemTrayState.expanded);
+         }
+     }
+ 
+@@ -40,6 +40,13 @@ PlasmaCore.ToolTipArea {
+ 
+     property bool wasExpanded
+ 
++    // Ro: with Control Center in the tray the arrow opens its home page; the other items are listed below it
++    function toggle(wasOpen: bool) {
++        if (wasOpen || !root.openControlCenter("")) {
++            systemTrayState.expanded = !wasOpen;
++        }
++    }
++
+     TapHandler {
+         onPressedChanged: {
+             if (pressed) {
+@@ -47,7 +54,7 @@ PlasmaCore.ToolTipArea {
+             }
+         }
+         onTapped: (eventPoint, button) => {
+-            systemTrayState.expanded = !tooltip.wasExpanded;
++            tooltip.toggle(tooltip.wasExpanded);
+             expandedRepresentation.hiddenLayout.currentIndex = -1;
+         }
+     }
+diff --git a/applets/systemtray/qml/main.qml b/applets/systemtray/qml/main.qml
+index 2a8dc2d..7b6c9b2 100644
+--- a/applets/systemtray/qml/main.qml
++++ b/applets/systemtray/qml/main.qml
+@@ -37,6 +37,24 @@ ContainmentItem {
+ 
+     readonly property alias hiddenModel: hiddenModel
+ 
++    // Ro: Control Center is hosted by the tray. Its panel row sits in its own slot next to the icons and its
++    // popup is the tray popup; the expander opens its home page.
++    readonly property string controlCenterId: "org.ro.controlcenter"
++    property Item controlCenterApplet: null
++
++    function isControlCenterRow(model, sourceRow, sourceParent) {
++        return model.data(model.index(sourceRow, 0, sourceParent), Qt.UserRole + 2) === root.controlCenterId; // BaseRole::ItemId
++    }
++
++    function openControlCenter(section: string): bool {
++        if (!root.controlCenterApplet) {
++            return false;
++        }
++        root.controlCenterApplet.currentSection = section;
++        systemTrayState.setActiveApplet(root.controlCenterApplet);
++        return true;
++    }
++
+     Component.onCompleted: {
+         // We need all the plasmoiditems to be there for correct working of shortcuts.
+         // Instantiators create the plasmoiditems: ensure this is done after
+@@ -44,12 +62,16 @@ ContainmentItem {
+         // set active and not the model, as this will cause an assert deep in Qt
+         activeInstantiator.active = true;
+         hiddenInstantiator.active = true;
++        controlCenterInstantiator.active = true;
+     }
+ 
+     Connections {
+         target: Plasmoid
+         function onActivated() {
+-            systemTrayState.expanded = !systemTrayState.expanded;
++            // Ro: the tray shortcut opens Control Center's home page like the expander
++            if (systemTrayState.expanded || !root.openControlCenter("")) {
++                systemTrayState.expanded = !systemTrayState.expanded;
++            }
+         }
+     }
+ 
+@@ -58,6 +80,9 @@ ContainmentItem {
+         filterRoleName: "effectiveStatus"
+         dynamicSortFilter: !systemTrayState.expanded
+         filterRowCallback: (sourceRow, sourceParent) => {
++            if (root.isControlCenterRow(sourceModel, sourceRow, sourceParent)) {
++                return false;
++            }
+             let value = sourceModel.data(sourceModel.index(sourceRow, 0, sourceParent), filterRole);
+             return value === PlasmaCore.Types.ActiveStatus;
+         }
+@@ -69,6 +94,9 @@ ContainmentItem {
+         filterRoleName: "effectiveStatus"
+         dynamicSortFilter: !systemTrayState.expanded
+         filterRowCallback: (sourceRow, sourceParent) => {
++            if (root.isControlCenterRow(sourceModel, sourceRow, sourceParent)) {
++                return false;
++            }
+             let value = sourceModel.data(sourceModel.index(sourceRow, 0, sourceParent), filterRole);
+             return value === PlasmaCore.Types.PassiveStatus
+         }
+@@ -121,6 +149,46 @@ ContainmentItem {
+         }
+     }
+ 
++    Instantiator {
++        id: controlCenterInstantiator
++        active: false
++        model: Plasmoid.systemTrayModel
++        delegate: Connections {
++            required property string itemId
++            required property QtObject applet
++            enabled: itemId === root.controlCenterId && applet !== null
++            target: enabled ? applet : null
++            Component.onCompleted: {
++                if (enabled) {
++                    root.controlCenterApplet = applet as Item;
++                }
++            }
++            Component.onDestruction: {
++                if (root.controlCenterApplet === applet) {
++                    root.controlCenterApplet = null;
++                }
++            }
++            function onExpandedChanged(expanded: bool) {
++                if (expanded) {
++                    systemTrayState.setActiveApplet(applet);
++                }
++            }
++        }
++    }
++
++    onControlCenterAppletChanged: {
++        const applet = root.controlCenterApplet;
++        if (applet) {
++            applet.parent = controlCenterSlot;
++            applet.anchors.fill = controlCenterSlot;
++            applet.visible = true;
++            const full = applet.fullRepresentationItem;
++            if (full && full.parent === null) {
++                full.parent = preloadedStorage;
++            }
++        }
++    }
++
+     MouseArea {
+         anchors.fill: parent
+ 
+@@ -192,8 +260,8 @@ ContainmentItem {
+             GridView {
+                 id: tasksGrid
+ 
+-                Layout.row: root.vertical && root.reverseLayout ? 1 : 0 // Explicitly define grid coordinates
+-                Layout.column: 0                                        // to prevent overlapping
++                Layout.row: root.vertical ? (root.reverseLayout ? 2 : 1) : 0 // Explicitly define grid coordinates
++                Layout.column: root.vertical ? 0 : 1                         // to prevent overlapping
+ 
+                 Layout.alignment: Qt.AlignCenter
+ 
+@@ -268,17 +336,34 @@ ContainmentItem {
+                 }
+             }
+ 
++            // Ro: Control Center's panel row, at the end of the group next to the clock
++            Item {
++                id: controlCenterSlot
++
++                Layout.row: root.vertical ? (root.reverseLayout ? 3 : 0) : 0
++                Layout.column: root.vertical ? 0 : (root.reverseLayout ? 0 : 3)
++                Layout.fillWidth: root.vertical
++                Layout.fillHeight: !root.vertical
++                visible: root.controlCenterApplet !== null
++                // The tray's reversed icon order must not flip Control Center's own row
++                LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
++                LayoutMirroring.childrenInherit: true
++                readonly property Item compact: root.controlCenterApplet?.compactRepresentationItem ?? null
++                implicitWidth: root.vertical ? 0 : (compact ? Math.max(compact.implicitWidth, compact.Layout.preferredWidth) : 0)
++                implicitHeight: root.vertical ? (compact ? Math.max(compact.implicitHeight, compact.Layout.preferredHeight) : 0) : 0
++            }
++
+             ExpanderArrow {
+                 id: expander
+ 
+-                Layout.row: root.vertical && !root.reverseLayout ? 1 : 0 // Explicitly define grid coordinates
+-                Layout.column: root.vertical ? 0 : 1                     // to prevent overlapping
++                Layout.row: root.vertical ? (root.reverseLayout ? 0 : 3) : 0 // Explicitly define grid coordinates
++                Layout.column: root.vertical ? 0 : (root.reverseLayout ? 3 : 0) // to prevent overlapping
+ 
+                 Layout.fillWidth: vertical
+                 Layout.fillHeight: !vertical
+                 Layout.alignment: vertical ? Qt.AlignVCenter : Qt.AlignHCenter
+                 iconSize: tasksGrid.itemSize
+-                visible: root.hiddenLayout.itemCount > 0
++                visible: root.hiddenLayout.itemCount > 0 || root.controlCenterApplet !== null
+             }
+         }
+ 

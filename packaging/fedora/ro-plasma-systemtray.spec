@@ -18,6 +18,7 @@ Source1:        systemtray-CMakeLists.txt
 Patch0:         0001-systemtray-ro-plugin-id.patch
 Patch1:         0002-systemtray-ro-design.patch
 Patch2:         0003-systemtray-panel-items.patch
+Patch3:         0004-systemtray-control-center.patch
 
 BuildRequires:  cmake
 BuildRequires:  extra-cmake-modules
