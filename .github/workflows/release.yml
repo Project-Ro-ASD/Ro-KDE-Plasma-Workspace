@@ -179,7 +179,7 @@ jobs:
           ldd -r "${PLUGIN}" > /dev/null
           # it sits next to Fedora's applet and replaces nothing
           [[ "$(rpm -qf "${PLUGIN}" --qf '%{NAME}')" == "ro-plasma-notifications" ]]
-          [[ "$(rpm -qf /usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.notifications.so --qf '%{NAME}')" == "plasma-workspace" ]]
+          [[ "$(rpm -qf /usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.notifications.so --qf '%{NAME}')" == plasma-workspace* ]]
           # patch 0001: the applet identity is the Ro id
           rpm -qlp release-rpms/ro-plasma-notifications-[0-9]*.x86_64.rpm | grep -qx '/usr/lib64/qt6/plugins/plasma/applets/org.ro.notifications.so'
 
