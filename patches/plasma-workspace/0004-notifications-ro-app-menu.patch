@@ -1,0 +1,197 @@
+diff --git a/applets/notifications/FullRepresentation.qml b/applets/notifications/FullRepresentation.qml
+index 032c456..f176e93 100644
+--- a/applets/notifications/FullRepresentation.qml
++++ b/applets/notifications/FullRepresentation.qml
+@@ -586,6 +586,12 @@ PlasmaExtras.Representation {
+                     oldY = y;
+                     oldListCount = list.count;
+                 }
++                // A notification exposes its own identity, a group the app shared by its children
++                readonly property string desktopEntry: model.desktopEntry || (isGroup && groupChildIndex.valid ? list.model.data(groupChildIndex, NotificationManager.Notifications.DesktopEntryRole) || "" : "")
++                readonly property string notifyRcName: model.notifyRcName || (isGroup && groupChildIndex.valid ? list.model.data(groupChildIndex, NotificationManager.Notifications.NotifyRcNameRole) || "" : "")
++                // First child of the group, invalid for single notifications
++                readonly property var groupChildIndex: isGroup ? list.model.index(0, 0, list.model.index(index, 0)) : null
++
+                 transform: Translate {
+                     id: transl
+                 }
+@@ -690,6 +696,9 @@ PlasmaExtras.Representation {
+ 
+                         configureActionLabel: delegate.configureActionLabel || ""
+ 
++                        notifyRcName: delegate.notifyRcName
++                        desktopEntry: delegate.desktopEntry
++
+                         actionNames: delegate.actionNames || []
+                         actionLabels: delegate.actionLabels || []
+ 
+@@ -700,6 +709,23 @@ PlasmaExtras.Representation {
+                             fullRepresentationRoot.appletInterface.closePlasmoid();
+                         }
+                         onConfigureClicked: fullRepresentationRoot.historyModel.configure(fullRepresentationRoot.historyModel.index(index, 0))
++                        onMuteAppRequested: mute => {
++                            const settings = fullRepresentationRoot.notificationSettings;
++                            const showPopups = NotificationManager.Settings.ShowPopups;
++                            // Only popups are toggled; the notifications stay in the history
++                            if (delegate.desktopEntry) {
++                                let behaviors = settings.applicationBehavior(delegate.desktopEntry);
++                                behaviors = mute ? (behaviors & ~showPopups) : (behaviors | showPopups);
++                                settings.setApplicationBehavior(delegate.desktopEntry, behaviors);
++                            } else if (delegate.notifyRcName) {
++                                let behaviors = settings.serviceBehavior(delegate.notifyRcName);
++                                behaviors = mute ? (behaviors & ~showPopups) : (behaviors | showPopups);
++                                settings.setServiceBehavior(delegate.notifyRcName, behaviors);
++                            } else {
++                                return;
++                            }
++                            settings.save();
++                        }
+ 
+                         onActionInvoked: actionName => {
+                             // We close any non-resident notification (even those that still may have some actions)
+diff --git a/applets/notifications/components/HeadingButtons.qml b/applets/notifications/components/HeadingButtons.qml
+index 70da4fc..ad2f02b 100644
+--- a/applets/notifications/components/HeadingButtons.qml
++++ b/applets/notifications/components/HeadingButtons.qml
+@@ -33,6 +33,23 @@ RowLayout {
+ 
+     readonly property string __applicationName: modelInterface.applicationName + (modelInterface.originName ? " · " + modelInterface.originName : "")
+ 
++    // The notification comes from an application we can identify in the settings
++    readonly property bool __hasAppIdentity: !!(modelInterface.desktopEntry || modelInterface.notifyRcName)
++    // Ro: whether this application's popups are off; re-read whenever the settings change
++    property int __settingsRevision: 0
++    readonly property bool appMuted: {
++        void __settingsRevision;
++        const settings = Notifications.Globals.notificationSettings;
++        const showPopups = NotificationManager.Settings.ShowPopups;
++        if (modelInterface.desktopEntry) {
++            return !(settings.applicationBehavior(modelInterface.desktopEntry) & showPopups);
++        }
++        if (modelInterface.notifyRcName) {
++            return !(settings.serviceBehavior(modelInterface.notifyRcName) & showPopups);
++        }
++        return false;
++    }
++
+     Connections {
+         target: headingButtons.modelInterface
+ 
+@@ -148,6 +165,57 @@ RowLayout {
+         }
+     }
+ 
++    Connections {
++        target: Notifications.Globals.notificationSettings
++        function onSettingsChanged(): void {
++            headingButtons.__settingsRevision++;
++        }
++    }
++
++    PlasmaComponents3.ToolButton {
++        id: appMenuButton
++        icon.name: "overflow-menu-symbolic"
++        visible: headingButtons.__hasAppIdentity
++
++        display: PlasmaComponents3.AbstractButton.IconOnly
++        // Ro: KDE'nin mevcut çevirili metinleri kullanılır (kcm_notifications, bu applet)
++        text: i18ndc("kcm_notifications", "@title:window kcm page title, configure app-specific notification settings", "Application Notifications")
++        Accessible.description: headingButtons.__applicationName
++
++        leftPadding: headingButtons.showAge ? undefined : 2
++        rightPadding: headingButtons.showAge ? undefined : 2
++        topPadding: headingButtons.showAge ? undefined : 2
++        bottomPadding: headingButtons.showAge ? undefined : 2
++        implicitWidth: headingButtons.showAge ? undefined : Kirigami.Units.iconSizes.small + 4
++        implicitHeight: headingButtons.showAge ? undefined : Kirigami.Units.iconSizes.small + 4
++
++        onClicked: appMenu.popup()
++        // Ro: the header controls change size (age text, hover), close the menu instead of leaving it misplaced
++        onWidthChanged: appMenu.dismiss()
++
++        PlasmaComponents3.ToolTip {
++            text: appMenuButton.text
++        }
++
++        PlasmaComponents3.Menu {
++            id: appMenu
++
++            PlasmaComponents3.MenuItem {
++                checkable: true
++                checked: !headingButtons.appMuted
++                text: i18nd("kcm_notifications", "Show popups")
++                onTriggered: headingButtons.modelInterface.muteAppRequested(!checked)
++            }
++
++            PlasmaComponents3.MenuItem {
++                icon.name: "settings-configure-symbolic"
++                text: i18nd("plasma_applet_org.kde.plasma.notifications", "Configure")
++                enabled: headingButtons.modelInterface.configurable
++                onClicked: headingButtons.modelInterface.configureClicked()
++            }
++        }
++    }
++
+     PlasmaComponents3.ToolButton {
+         id: configureButton
+         icon.name: "configure"
+diff --git a/applets/notifications/components/ModelInterface.qml b/applets/notifications/components/ModelInterface.qml
+index b422c95..37d66ff 100644
+--- a/applets/notifications/components/ModelInterface.qml
++++ b/applets/notifications/components/ModelInterface.qml
+@@ -51,6 +51,11 @@ QtObject {
+     property QtObject jobDetails
+ 
+     property string configureActionLabel
++
++    // Identity of the application that sent the notification, empty when unknown
++    property string desktopEntry
++    property string notifyRcName
++
+     property list<string> actionNames: []
+     property list<string> actionLabels: []
+     property bool hasDefaultAction
+@@ -80,6 +85,7 @@ QtObject {
+     signal bodyClicked
+     signal closeClicked
+     signal configureClicked
++    signal muteAppRequested(bool mute)
+     signal dismissClicked
+     signal actionInvoked(string actionName)
+     signal defaultActionInvoked
+diff --git a/applets/notifications/global/Globals.qml b/applets/notifications/global/Globals.qml
+index ca4f69a..8ea91d3 100644
+--- a/applets/notifications/global/Globals.qml
++++ b/applets/notifications/global/Globals.qml
+@@ -554,6 +554,9 @@ QtObject {
+                 time: isNaN(popup.updated) ? popup.created : popup.updated
+ 
+                 configurable: popup.configurable
++                // Ro: identity for the "…" menu
++                desktopEntry: popup.desktopEntry
++                notifyRcName: popup.notifyRcName
+                 // For running jobs instead of offering a "close" button that might lead the user to
+                 // think that will cancel the job, we offer a "dismiss" button that hides it in the history
+                 dismissable: popup.dismissable
+@@ -591,6 +594,21 @@ QtObject {
+                 onCloseClicked: globals.popupNotificationsModel.close(globals.popupNotificationsModel.index(index, 0))
+                 onDismissClicked: model.dismissed = true
+                 onConfigureClicked: globals.popupNotificationsModel.configure(globals.popupNotificationsModel.index(index, 0))
++                // Ro: the "…" menu turns this application's popups off or on; the notifications stay in the history
++                onMuteAppRequested: mute => {
++                    const settings = globals.notificationSettings;
++                    const showPopups = NotificationManager.Settings.ShowPopups;
++                    if (desktopEntry) {
++                        const behaviors = settings.applicationBehavior(desktopEntry);
++                        settings.setApplicationBehavior(desktopEntry, mute ? (behaviors & ~showPopups) : (behaviors | showPopups));
++                    } else if (notifyRcName) {
++                        const behaviors = settings.serviceBehavior(notifyRcName);
++                        settings.setServiceBehavior(notifyRcName, mute ? (behaviors & ~showPopups) : (behaviors | showPopups));
++                    } else {
++                        return;
++                    }
++                    settings.save();
++                }
+                 onDefaultActionInvoked: {
+                     if (defaultActionFallbackWindowIdx) {
+                         if (!defaultActionFallbackWindowIdx.valid) {

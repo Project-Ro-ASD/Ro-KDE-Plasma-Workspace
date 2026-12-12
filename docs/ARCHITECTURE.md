@@ -18,6 +18,7 @@ delegates leave at their default `false`.
 | Panel placement, Plasma style, colours, theme files | Ro-Theme | Plasma configuration and theme packages |
 | Notification popup design (N1) | **this repository** | patch 0002 on the popup delegate of `applets/notifications` |
 | Applet identity `org.ro.notifications` | **this repository** | patch 0001 |
+| Per-app mute / notification settings menu on popup and history cards | **this repository** | patch 0004 (writes `plasmanotifyrc` through `NotificationManager.Settings`) |
 | Standalone build of one applet | **this repository** | `packaging/fedora/standalone-CMakeLists.txt` |
 | Qt widget style | Ro-Style | Qt widget style |
 

@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-notifications
-Version:        0.1.0
+Version:        0.1.1
 Release:        1%{?dist}
 Summary:        Ro-ASD notifications applet, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -18,6 +18,7 @@ Source1:        standalone-CMakeLists.txt
 Patch0:         0001-notifications-ro-plugin-id.patch
 Patch1:         0002-notifications-ro-popup-design.patch
 Patch2:         0003-notifications-ro-history-g2.patch
+Patch3:         0004-notifications-ro-app-menu.patch
 
 BuildRequires:  cmake
 BuildRequires:  extra-cmake-modules
@@ -80,6 +81,14 @@ done
 %{_qt6_plugindir}/plasma/applets/org.ro.notifications.so
 
 %changelog
+* Sat Dec 12 2026 Project Ro-ASD <contact@roasd.org> - 0.1.1-1
+- Every notification popup and history row gets a small "..." menu with a
+  "Show popups" switch for that application (unchecked: no popups, the
+  notifications stay in the history) and "Configure", which opens the
+  application's page of the notifications settings.
+- History: job progress bars (file copies) show again as the thin Ro bar;
+  popups keep KDE's progress bar.
+
 * Fri Dec 11 2026 Project Ro-ASD <contact@roasd.org> - 0.1.0-1
 - First package: the Plasma notifications applet from plasma-workspace 6.8.4
   built standalone as org.ro.notifications.
