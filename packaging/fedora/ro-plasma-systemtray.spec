@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-systemtray
-Version:        0.1.0
+Version:        0.2.0
 Release:        1%{?dist}
 Summary:        Ro-ASD system tray applet, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -80,6 +80,14 @@ done
 %{_qt6_qmldir}/org/ro/private/systemtray/
 
 %changelog
+* Sat Dec 12 2026 Project Ro-ASD <contact@roasd.org> - 0.2.0-1
+- Unified tray (TEP-15): hosts Ro Control Center (org.ro.controlcenter) next
+  to the arrow; the arrow, app icons and Control Center icons form one group
+  and the open popup highlights the whole group.
+- The arrow and the tray shortcut open the Control Center home page; the
+  "Diğer uygulamalar" section at its bottom lists the other tray items.
+- The system tray version is now kept in this spec only.
+
 * Sat Dec 12 2026 Project Ro-ASD <contact@roasd.org> - 0.1.0-1
 - First package: the Plasma system tray applet from plasma-workspace 6.8.4
   built standalone as org.ro.systemtray with QML module

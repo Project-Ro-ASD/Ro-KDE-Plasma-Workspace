@@ -4,7 +4,7 @@ name: Release ro-plasma-systemtray
 # plasma-workspace system tray applet).
 # Based on Project-Ro-ASD/ro-Assist/.github/workflows/release.yml.
 # This repository ships two components; each has its own tag prefix and workflow (see release.yml).
-# Tag ro-plasma-systemtray-vX.Y.Z = component version (VERSION) = RPM Version; the package is new (ro-plasma-systemtray-X.Y.Z-N.fc44),
+# Tag ro-plasma-systemtray-vX.Y.Z = RPM Version in ro-plasma-systemtray.spec (VERSION belongs to notifications); the package is new (ro-plasma-systemtray-X.Y.Z-N.fc44),
 # it replaces no Fedora package.
 
 "on":
@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          COMPONENT_VERSION="$(tr -d '[:space:]' < VERSION)"
+          COMPONENT_VERSION="$(awk '/^Version:/ { print $2; exit }' packaging/fedora/ro-plasma-systemtray.spec)"
           if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
             TAG="${GITHUB_REF_NAME}"
             [[ "${TAG}" == "ro-plasma-systemtray-v${COMPONENT_VERSION}" ]]
@@ -53,8 +53,7 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "${GITHUB_SHA}" ]]
           python3 scripts/validate.py
 
-          RPM_VERSION="$(awk '/^Version:/ { print $2; exit }' packaging/fedora/ro-plasma-systemtray.spec)"
-          [[ "${RPM_VERSION}" == "${COMPONENT_VERSION}" ]]
+          RPM_VERSION="${COMPONENT_VERSION}"
 
           echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
           echo "rpm_version=${RPM_VERSION}" >> "${GITHUB_OUTPUT}"

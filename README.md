@@ -62,7 +62,8 @@ scripts/, tests/            Doğrulama ve yamaların plasma-workspace arşivine 
 
 ## Sürüm
 
-Depoda iki paket var; her birinin kendi etiketi ve sürüm iş akışı var (sürüm numarası ikisinde de `VERSION` = spec `Version`):
+Depoda iki paket var; her birinin kendi etiketi, sürüm numarası ve sürüm iş akışı var
+(bildirimler: `VERSION` = spec `Version`; tepsi: yalnız `ro-plasma-systemtray.spec` içindeki `Version`):
 
 - `ro-plasma-notifications-vX.Y.Z` → `.github/workflows/release.yml`
 - `ro-plasma-systemtray-vX.Y.Z` → `.github/workflows/release-systemtray.yml`
