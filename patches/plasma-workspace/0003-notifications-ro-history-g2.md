@@ -9,7 +9,7 @@
   - applets/notifications/delegates/DelegateHistoryGrouped.qml (same compact row layout for grouped notifications)
   - applets/notifications/components/FooterLoader.qml (passes `roHistory` flag to `JobItem`)
   - applets/notifications/components/JobItem.qml (keeps finished job progress bar visible in `roHistory` mode)
-  - applets/notifications/components/SpeedChart.qml (4 px rounded progress bar in `highlightColor` / `positiveTextColor` for `roHistory`)
+  - applets/notifications/components/SpeedChart.qml (a separate 4 px rounded bar with a 12 % `textColor` track in `highlightColor` / `positiveTextColor`, shown only in `roHistory`; the Plasma style `ProgressBar` is left untouched and hidden there so popups keep the upstream job progress bar)
 - Layer: QML of the notification history view only (no notification backend, D-Bus, C++ or popup N1 behaviour from 0002 is changed).
 - Reason (Ro-ASD): the approved Ro notification history look is "G2 · Lacivert başlık": a full-width navy header band matching the Ro calendar popup (dark theme: `Qt.hsla(highlightColor.hslHue, min(hslSaturation, 0.55), 0.27, 1)`, light theme: `highlightColor`, white text/icons, lighter navy pills), above a compact borderless list with 32 px icon tiles, 1 px `Kirigami.Separator` dividers, small app group captions with a count chip and expand/collapse chevron, and thin 4 px rounded job progress bars (`highlightColor` while running, `positiveTextColor` when finished). All existing header actions (DND toggle and duration menu, clear all, configure), group expand/collapse, job controls and empty state are preserved.
 - Override considered: no. Plasma style files cannot replace the `PlasmoidHeading` layout, group caption chips, or row delegates.

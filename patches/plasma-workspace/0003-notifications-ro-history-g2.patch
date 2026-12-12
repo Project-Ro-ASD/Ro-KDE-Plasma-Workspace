@@ -474,7 +474,7 @@ index 2f0b0e2..557b068 100644
              PropertyChanges {
                  jobActionsRow.visible: false
 diff --git a/applets/notifications/components/SpeedChart.qml b/applets/notifications/components/SpeedChart.qml
-index 3ab06cb..c2e68f3 100644
+index 3ab06cb..276d83e 100644
 --- a/applets/notifications/components/SpeedChart.qml
 +++ b/applets/notifications/components/SpeedChart.qml
 @@ -23,6 +23,7 @@ Item {
@@ -490,7 +490,7 @@ index 3ab06cb..c2e68f3 100644
      Layout.minimumHeight: chartContainer.active ? Kirigami.Units.gridUnit * 10 :
          // Even when indeterminate, we want to reserve the height for the text, otherwise it's too tightly spaced
 -        progressText.implicitHeight
-+        (root.roHistory ? Math.max(4, progressBar.implicitHeight) : progressText.implicitHeight)
++        (root.roHistory ? 4 : progressText.implicitHeight)
  
      Layout.fillWidth: true
  
@@ -502,7 +502,7 @@ index 3ab06cb..c2e68f3 100644
 +                                                && !root.modelInterface.jobError
 +
              Layout.fillWidth: true
-+            implicitHeight: root.roHistory ? 4 : implicitHeight
++            visible: !root.roHistory
  
              from: 0
              to: 100
@@ -511,38 +511,41 @@ index 3ab06cb..c2e68f3 100644
              // TODO do we actually need the window visible check? perhaps I do because it can be in popup or expanded plasmoid
              indeterminate: visible && Window.window && Window.window.visible && root.modelInterface.percentage < 1
                             && root.modelInterface.jobState === NotificationManager.Notifications.JobStateRunning
-@@ -261,12 +266,38 @@ Item {
-                            && (root.modelInterface.jobDetails.processedBytes === 0 || root.modelInterface.jobDetails.totalBytes === 0)
-                            && root.modelInterface.jobDetails.processedFiles === 0
+@@ -263,10 +268,41 @@ Item {
                             //&& modelInterface.jobDetails.processedDirectories === 0
-+
-+            background: root.roHistory ? roProgressBg : null
-+            contentItem: root.roHistory ? roProgressFill : null
-+
-+            Component {
-+                id: roProgressBg
-+                Rectangle {
-+                    implicitHeight: 4
-+                    radius: 2
-+                    color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
-+                }
-+            }
-+
-+            Component {
-+                id: roProgressFill
-+                Item {
-+                    implicitHeight: 4
-+                    Rectangle {
-+                        width: progressBar.indeterminate ? parent.width * 0.35 : progressBar.visualPosition * parent.width
-+                        x: progressBar.indeterminate ? (parent.width - width) * 0.5 : 0
-+                        height: parent.height
-+                        radius: 2
-+                        color: progressBar.jobFinished ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.highlightColor
-+                    }
-+                }
-+            }
          }
  
++        // History-only thin bar. The Plasma style ProgressBar above is left untouched (and hidden in
++        // history) so popups keep the upstream look; this draws the compact Ro bar instead.
++        Item {
++            id: roProgressBar
++
++            visible: root.roHistory
++            Layout.fillWidth: true
++            Layout.preferredHeight: 4
++
++            readonly property bool indeterminate: root.modelInterface.percentage < 1
++                && root.modelInterface.jobState === NotificationManager.Notifications.JobStateRunning
++                && (root.modelInterface.jobDetails.processedBytes === 0 || root.modelInterface.jobDetails.totalBytes === 0)
++                && root.modelInterface.jobDetails.processedFiles === 0
++
++            Rectangle {
++                anchors.fill: parent
++                radius: 2
++                color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
++            }
++
++            Rectangle {
++                width: roProgressBar.indeterminate
++                    ? parent.width * 0.35
++                    : parent.width * (progressBar.value - progressBar.from) / Math.max(1, progressBar.to - progressBar.from)
++                x: roProgressBar.indeterminate ? (parent.width - width) * 0.5 : 0
++                height: parent.height
++                radius: 2
++                color: progressBar.jobFinished ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.highlightColor
++            }
++        }
++
          PlasmaComponents3.Label {
              id: progressText
  

@@ -1,0 +1,19 @@
+## 0004-notifications-ro-app-menu
+
+- Upstream repository: https://invent.kde.org/plasma/plasma-workspace.git
+- Upstream base tag/commit: v6.8.4 (release tarball https://download.kde.org/stable/plasma/6.8.4/plasma-workspace-6.8.4.tar.xz)
+- Fedora 44 package version checked: plasma-workspace-6.8.4-1.fc44
+- Affected upstream files:
+  - applets/notifications/components/HeadingButtons.qml (small `overflow-menu-symbolic` tool button with a `PlasmaComponents3.Menu`: a checkable "Show popups" item and "Configure"; all three texts are existing translated KDE strings from `kcm_notifications` and this applet's catalogue, so no new msgids)
+  - applets/notifications/components/ModelInterface.qml (`desktopEntry`/`notifyRcName` properties and the `muteAppRequested(bool)` signal)
+  - applets/notifications/delegates/DelegatePopup.qml (closes the menu when the header controls change size)
+  - applets/notifications/delegates/DelegateHistory.qml (same)
+  - applets/notifications/delegates/DelegateHistoryGrouped.qml (same)
+  - applets/notifications/global/Globals.qml (popup `onMuteAppRequested` writes the app behaviour and saves; nothing else in the file changes)
+  - applets/notifications/FullRepresentation.qml (history passes `desktopEntry`/`notifyRcName` to the delegates and handles `onMuteAppRequested`)
+- Layer: QML of the notification popup and history delegates only (no notification backend, D-Bus, C++ or drawing code is touched; no new C++ exposure was needed).
+- Reason (Ro-ASD): each Ro notification card and history row gets a small "…" menu with two actions: "Show popups" (unchecking stops the app's popups but keeps them in the history) and "Configure" (opens that app's page of `kcm_notifications`). Muting writes exactly what KDE's notification settings page writes: `Settings::setApplicationBehavior(desktopEntry, behaviors & ~ShowPopups)` in `[Applications][<desktopEntry>]` of `plasmanotifyrc`, or `Settings::setServiceBehavior(notifyRcName, …)` in `[Services][<notifyRcName>]` when only a notifyrc is known; `ShowInHistory` and the other flags are kept and `save()` is called. The item reads the current state through `applicationBehavior()` / `serviceBehavior()` and re-reads it whenever `Settings::settingsChanged` fires. "Configure" reuses the existing `ModelInterface.configureClicked` signal, i.e. `Notifications::configure(index)`, which launches `systemsettings kcm_notifications --args --desktop-entry … --notifyrc …`. The menu is only shown when the notification has a `desktopEntry` or a `notifyRcName`, and the settings item follows the existing `configurable` flag. In the popup header the button sits next to the age and close controls and is icon-sized, so the fixed popup width is unchanged.
+- Override considered: no. There is no Plasma configuration or theme file that can add per-notification actions.
+- Upstreamable: no, Ro-specific design (KDE has no per-notification application menu).
+- Verification: `bash tests/check-patches.sh` applies 0001–0004 to the pinned tarball with `patch --fuzz=0`; a manual extract + `patch -p1` of the series also applies clean. Behaviour was checked against the 6.8.4 sources: `libnotificationmanager/settings.h` (`NotificationBehavior::ShowPopups`, `applicationBehavior`, `serviceBehavior`, `setApplicationBehavior`, `setServiceBehavior`, `save`), `libnotificationmanager/notifications.h` (`DesktopEntryRole`, `NotifyRcNameRole`, `configure`), `libnotificationmanager/abstractnotificationsmodel.cpp` (`configure()` launching `systemsettings kcm_notifications --args`) and `applets/notifications/global/Globals.qml` (`notificationSettings`, popup model blacklists).
+- Upgrade risk: medium; `HeadingButtons.qml`, `ModelInterface.qml`, the three delegates, `Globals.qml` and `FullRepresentation.qml` get additions only (no upstream line is removed). Rebase against upstream changes to the heading buttons and the popup model construction on the next Plasma release.
