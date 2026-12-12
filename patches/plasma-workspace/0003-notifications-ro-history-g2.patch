@@ -623,7 +623,7 @@ index 7b772c5..586ca2c 100644
 +        implicitHeight: Kirigami.Units.iconSizes.medium
 +        radius: Kirigami.Units.cornerRadius * 1.5
 +        color: delegateRoot.critical ? Kirigami.Theme.negativeBackgroundColor : Qt.alpha(Kirigami.Theme.textColor, 0.075)
-+        visible: icon.visible
++        visible: icon.shown
  
 -    Components.Body {
 -        id: bodyLabel
@@ -778,7 +778,7 @@ index 2df7c36..f2c1c2c 100644
 +        implicitHeight: Kirigami.Units.iconSizes.medium
 +        radius: Kirigami.Units.cornerRadius * 1.5
 +        color: delegateRoot.critical ? Kirigami.Theme.negativeBackgroundColor : Qt.alpha(Kirigami.Theme.textColor, 0.075)
-+        visible: icon.visible
++        visible: icon.shown
 +
 +        Components.Icon {
 +            id: icon

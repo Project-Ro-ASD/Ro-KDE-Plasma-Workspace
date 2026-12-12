@@ -88,6 +88,7 @@ done
   application's page of the notifications settings.
 - History: job progress bars (file copies) show again as the thin Ro bar;
   popups keep KDE's progress bar.
+- History: an application icon that loads late is no longer hidden for good.
 
 * Fri Dec 11 2026 Project Ro-ASD <contact@roasd.org> - 0.1.0-1
 - First package: the Plasma notifications applet from plasma-workspace 6.8.4

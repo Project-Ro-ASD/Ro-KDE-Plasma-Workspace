@@ -16,3 +16,4 @@
 - Upstreamable: no, Ro-specific design.
 - Verification: built in the Fedora 44 `ro-breeze-build` container with the standalone CMakeLists.txt (`rpmbuild -ba`). Visual reference is the "G2 · Lacivert başlık" column of the approved mock (Ro-Theme TEP-12 `gecmis-mock.html`).
 - Upgrade risk: medium; `FullRepresentation.qml`, `DelegateHistory*.qml`, `FooterLoader.qml`, `JobItem.qml` and `SpeedChart.qml` are touched. Rebase against upstream changes on the next Plasma release.
+- Follow-up (0.1.1): the icon tile follows the icon's own `shown` property instead of its effective `visible`, which stayed false once the tile was hidden.
