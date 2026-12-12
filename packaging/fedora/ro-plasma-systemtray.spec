@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-systemtray
-Version:        0.2.1
+Version:        0.2.2
 Release:        1%{?dist}
 Summary:        Ro-ASD system tray applet, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -20,6 +20,7 @@ Patch1:         0002-systemtray-ro-design.patch
 Patch2:         0003-systemtray-panel-items.patch
 Patch3:         0004-systemtray-control-center.patch
 Patch4:         0005-systemtray-control-center-cells-menu.patch
+Patch5:         0006-systemtray-control-center-gap.patch
 
 BuildRequires:  cmake
 BuildRequires:  extra-cmake-modules
@@ -81,6 +82,10 @@ done
 %{_qt6_qmldir}/org/ro/private/systemtray/
 
 %changelog
+* Sat Dec 12 2026 Project Ro-ASD <contact@roasd.org> - 0.2.2-1
+- The gap between the app icons and Control Center's icons matches the
+  others: no extra end padding while Control Center is in the tray (0006).
+
 * Sat Dec 12 2026 Project Ro-ASD <contact@roasd.org> - 0.2.1-1
 - Control Center's icons use the tray's own cell length, so the gap between
   the app icons and Control Center is even; right click on them opens
