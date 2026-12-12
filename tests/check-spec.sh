@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Each spec lists every patch in order, matches VERSION and the pinned plasma-workspace version, and the tarball checksum is pinned.
+# Each spec lists every patch in order and matches the pinned plasma-workspace version; the notifications spec matches VERSION
+# (the system tray has its own version in its spec); the tarball checksum is pinned.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$(tr -d '[:space:]' < VERSION)
@@ -11,10 +12,12 @@ check_one() {
   local spec="$1"
   local cmake_file="$2"
   local patch_dir="$3"
+  local expected_version="${4:-}"
 
   local spec_version
   spec_version=$(awk '/^Version:/ { print $2; exit }' "$spec")
-  [[ "$spec_version" == "$version" ]] || { echo "$spec Version $spec_version != VERSION $version"; exit 1; }
+  [[ "$spec_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$spec Version $spec_version is not X.Y.Z"; exit 1; }
+  [[ -z "$expected_version" || "$spec_version" == "$expected_version" ]] || { echo "$spec Version $spec_version != VERSION $expected_version"; exit 1; }
 
   local workspace
   workspace=$(awk '/^%global plasma_workspace_version/ { print $3; exit }' "$spec")
@@ -35,6 +38,6 @@ check_one() {
   grep -q '^%changelog' "$spec"
 }
 
-check_one packaging/fedora/ro-plasma-notifications.spec standalone-CMakeLists.txt patches/plasma-workspace
+check_one packaging/fedora/ro-plasma-notifications.spec standalone-CMakeLists.txt patches/plasma-workspace "$version"
 check_one packaging/fedora/ro-plasma-systemtray.spec systemtray-CMakeLists.txt patches/plasma-workspace-systemtray
 echo "Spec check passed."
