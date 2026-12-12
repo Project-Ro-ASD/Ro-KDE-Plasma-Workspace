@@ -1,5 +1,5 @@
 diff --git a/applets/notifications/FullRepresentation.qml b/applets/notifications/FullRepresentation.qml
-index 032c456..18b8892 100644
+index 032c456..f176e93 100644
 --- a/applets/notifications/FullRepresentation.qml
 +++ b/applets/notifications/FullRepresentation.qml
 @@ -586,6 +586,12 @@ PlasmaExtras.Representation {
@@ -7,10 +7,10 @@ index 032c456..18b8892 100644
                      oldListCount = list.count;
                  }
 +                // A notification exposes its own identity, a group the app shared by its children
-+                readonly property string desktopEntry: model.desktopEntry || (isGroup && groupChildIndex.valid ? groupChildIndex.data(NotificationManager.Notifications.DesktopEntryRole) || "" : "")
-+                readonly property string notifyRcName: model.notifyRcName || (isGroup && groupChildIndex.valid ? groupChildIndex.data(NotificationManager.Notifications.NotifyRcNameRole) || "" : "")
++                readonly property string desktopEntry: model.desktopEntry || (isGroup && groupChildIndex.valid ? list.model.data(groupChildIndex, NotificationManager.Notifications.DesktopEntryRole) || "" : "")
++                readonly property string notifyRcName: model.notifyRcName || (isGroup && groupChildIndex.valid ? list.model.data(groupChildIndex, NotificationManager.Notifications.NotifyRcNameRole) || "" : "")
 +                // First child of the group, invalid for single notifications
-+                readonly property var groupChildIndex: isGroup && list.model.rowCount(model.index) > 0 ? list.model.index(0, 0, model.index) : null
++                readonly property var groupChildIndex: isGroup ? list.model.index(0, 0, list.model.index(index, 0)) : null
 +
                  transform: Translate {
                      id: transl
@@ -50,7 +50,7 @@ index 032c456..18b8892 100644
                          onActionInvoked: actionName => {
                              // We close any non-resident notification (even those that still may have some actions)
 diff --git a/applets/notifications/components/HeadingButtons.qml b/applets/notifications/components/HeadingButtons.qml
-index 70da4fc..ad4d898 100644
+index 70da4fc..ad2f02b 100644
 --- a/applets/notifications/components/HeadingButtons.qml
 +++ b/applets/notifications/components/HeadingButtons.qml
 @@ -33,6 +33,23 @@ RowLayout {
@@ -77,7 +77,7 @@ index 70da4fc..ad4d898 100644
      Connections {
          target: headingButtons.modelInterface
  
-@@ -148,6 +165,55 @@ RowLayout {
+@@ -148,6 +165,57 @@ RowLayout {
          }
      }
  
@@ -106,6 +106,8 @@ index 70da4fc..ad4d898 100644
 +        implicitHeight: headingButtons.showAge ? undefined : Kirigami.Units.iconSizes.small + 4
 +
 +        onClicked: appMenu.popup()
++        // Ro: the header controls change size (age text, hover), close the menu instead of leaving it misplaced
++        onWidthChanged: appMenu.dismiss()
 +
 +        PlasmaComponents3.ToolTip {
 +            text: appMenuButton.text
@@ -157,63 +159,21 @@ index b422c95..37d66ff 100644
      signal dismissClicked
      signal actionInvoked(string actionName)
      signal defaultActionInvoked
-diff --git a/applets/notifications/delegates/DelegateHistory.qml b/applets/notifications/delegates/DelegateHistory.qml
-index 586ca2c..411c13a 100644
---- a/applets/notifications/delegates/DelegateHistory.qml
-+++ b/applets/notifications/delegates/DelegateHistory.qml
-@@ -97,6 +97,12 @@ BaseDelegate {
-                 id: headingButtons
-                 modelInterface: delegateRoot.modelInterface
-                 showAge: false
-+
-+                onWidthChanged: {
-+                    if (appMenu.visible) {
-+                        appMenu.dismiss();
-+                    }
-+                }
-             }
-         }
- 
-diff --git a/applets/notifications/delegates/DelegateHistoryGrouped.qml b/applets/notifications/delegates/DelegateHistoryGrouped.qml
-index f2c1c2c..9863679 100644
---- a/applets/notifications/delegates/DelegateHistoryGrouped.qml
-+++ b/applets/notifications/delegates/DelegateHistoryGrouped.qml
-@@ -91,6 +91,12 @@ BaseDelegate {
-                 id: headingElement
-                 modelInterface: delegateRoot.modelInterface
-                 showAge: false
-+
-+                onWidthChanged: {
-+                    if (appMenu.visible) {
-+                        appMenu.dismiss();
-+                    }
-+                }
-             }
-         }
- 
-diff --git a/applets/notifications/delegates/DelegatePopup.qml b/applets/notifications/delegates/DelegatePopup.qml
-index c63635e..fbc1c97 100644
---- a/applets/notifications/delegates/DelegatePopup.qml
-+++ b/applets/notifications/delegates/DelegatePopup.qml
-@@ -103,6 +103,13 @@ BaseDelegate {
-                 modelInterface: delegateRoot.modelInterface
-                 showAge: false
-                 showJustNow: true
-+
-+                // The popup window is sized to the card, so this menu never changes its size
-+                onWidthChanged: {
-+                    if (appMenu.visible) {
-+                        appMenu.dismiss();
-+                    }
-+                }
-             }
-         }
- 
 diff --git a/applets/notifications/global/Globals.qml b/applets/notifications/global/Globals.qml
-index ca4f69a..cad0d39 100644
+index ca4f69a..8ea91d3 100644
 --- a/applets/notifications/global/Globals.qml
 +++ b/applets/notifications/global/Globals.qml
-@@ -591,6 +591,21 @@ QtObject {
+@@ -554,6 +554,9 @@ QtObject {
+                 time: isNaN(popup.updated) ? popup.created : popup.updated
+ 
+                 configurable: popup.configurable
++                // Ro: identity for the "…" menu
++                desktopEntry: popup.desktopEntry
++                notifyRcName: popup.notifyRcName
+                 // For running jobs instead of offering a "close" button that might lead the user to
+                 // think that will cancel the job, we offer a "dismiss" button that hides it in the history
+                 dismissable: popup.dismissable
+@@ -591,6 +594,21 @@ QtObject {
                  onCloseClicked: globals.popupNotificationsModel.close(globals.popupNotificationsModel.index(index, 0))
                  onDismissClicked: model.dismissed = true
                  onConfigureClicked: globals.popupNotificationsModel.configure(globals.popupNotificationsModel.index(index, 0))
