@@ -1,0 +1,18 @@
+diff --git a/applets/systemtray/qml/main.qml b/applets/systemtray/qml/main.qml
+index 2da0c94..f46426b 100644
+--- a/applets/systemtray/qml/main.qml
++++ b/applets/systemtray/qml/main.qml
+@@ -23,8 +23,11 @@ ContainmentItem {
+     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+     readonly property bool reverseLayout: Plasmoid.configuration.reverseIconOrder
+ 
+-    Layout.minimumWidth: vertical ? Kirigami.Units.iconSizes.small : mainLayout.implicitWidth + Kirigami.Units.smallSpacing
+-    Layout.minimumHeight: vertical ? mainLayout.implicitHeight + Kirigami.Units.smallSpacing : Kirigami.Units.iconSizes.small
++    // Ro: with Control Center in the tray the extra smallSpacing would land between the app icons and
++    // Control Center's icons and widen that one gap; the group is measured exactly instead
++    readonly property int endPadding: controlCenterApplet ? 0 : Kirigami.Units.smallSpacing
++    Layout.minimumWidth: vertical ? Kirigami.Units.iconSizes.small : mainLayout.implicitWidth + endPadding
++    Layout.minimumHeight: vertical ? mainLayout.implicitHeight + endPadding : Kirigami.Units.iconSizes.small
+ 
+     LayoutMirroring.enabled: !vertical && ((Application.layoutDirection === Qt.RightToLeft) !== reverseLayout)
+     LayoutMirroring.childrenInherit: true
