@@ -1,5 +1,5 @@
 diff --git a/applets/systemtray/qml/ExpandedRepresentation.qml b/applets/systemtray/qml/ExpandedRepresentation.qml
-index 7e29cb1..bc311a9 100644
+index 7e29cb1..ad4a1c7 100644
 --- a/applets/systemtray/qml/ExpandedRepresentation.qml
 +++ b/applets/systemtray/qml/ExpandedRepresentation.qml
 @@ -9,7 +9,10 @@ pragma ComponentBehavior: Bound
@@ -13,7 +13,7 @@ index 7e29cb1..bc311a9 100644
  import org.kde.plasma.components as PlasmaComponents
  import org.kde.plasma.core as PlasmaCore
  import org.kde.plasma.extras as PlasmaExtras
-@@ -18,23 +21,85 @@ import org.kde.plasma.plasmoid
+@@ -18,23 +21,89 @@ import org.kde.plasma.plasmoid
  Item {
      id: popup
  
@@ -47,7 +47,11 @@ index 7e29cb1..bc311a9 100644
 +                  0.27, 1)
 +        : Kirigami.Theme.highlightColor
 +    readonly property color headerTextColor: Qt.rgba(1, 1, 1, 1)
-+    readonly property color headerPillColor: Qt.lighter(headerColor, 1.35)
++    readonly property color headerPillColor: Qt.rgba(1, 1, 1, 0.14)
++    // Ro glass surfaces, same values as the Control Center cards
++    readonly property color glassColor: Qt.alpha(Kirigami.Theme.textColor, 0.045)
++    readonly property color glassRaisedColor: Qt.alpha(Kirigami.Theme.textColor, 0.075)
++    readonly property color glassBorderColor: Qt.alpha(Kirigami.Theme.textColor, 0.10)
 +
 +    property Item notificationsApplet: null
 +
@@ -111,7 +115,7 @@ index 7e29cb1..bc311a9 100644
          }
      }
  
-@@ -42,261 +107,815 @@ Item {
+@@ -42,261 +111,815 @@ Item {
      ColumnLayout {
          id: expandedRepresentation
          anchors.fill: parent
@@ -147,7 +151,11 @@ index 7e29cb1..bc311a9 100644
 +                font: Kirigami.Theme.smallFont
 +                text: i18nd("plasma_applet_org.kde.plasma.notifications", "Do not disturb")
 +            }
-+
+ 
+-            PlasmaComponents.ToolButton {
+-                id: backButton
+-                visible: systemTrayState.activeApplet && systemTrayState.activeApplet.expanded && (popup.hiddenLayout.itemCount > 0)
+-                icon.name: mirrored ? "go-previous-symbolic-rtl" : "go-previous-symbolic"
 +            RowLayout {
 +                id: trayHeading
 +                anchors {
@@ -183,10 +191,8 @@ index 7e29cb1..bc311a9 100644
 +                        opacity: backButton.hovered ? 0.9 : 1.0
 +                    }
  
--            PlasmaComponents.ToolButton {
--                id: backButton
--                visible: systemTrayState.activeApplet && systemTrayState.activeApplet.expanded && (popup.hiddenLayout.itemCount > 0)
--                icon.name: mirrored ? "go-previous-symbolic-rtl" : "go-previous-symbolic"
+-                display: PlasmaComponents.AbstractButton.IconOnly
+-                text: i18nc("@action:button", "Go Back")
 +                    contentItem: Kirigami.Icon {
 +                        implicitWidth: Kirigami.Units.iconSizes.small
 +                        implicitHeight: Kirigami.Units.iconSizes.small
@@ -195,22 +201,24 @@ index 7e29cb1..bc311a9 100644
 +                        isMask: true
 +                    }
  
--                display: PlasmaComponents.AbstractButton.IconOnly
--                text: i18nc("@action:button", "Go Back")
-+                    KeyNavigation.down: container
- 
 -                KeyNavigation.down: hiddenItemsView.visible ? popup.hiddenLayout : container
-+                    onClicked: if (typeof systemTrayState.activeApplet?.backAction !== "undefined" && systemTrayState.activeApplet.backAction.enabled) {
-+                        systemTrayState.activeApplet?.backAction.trigger()
-+                    } else {
-+                        systemTrayState.setActiveApplet(null)
-+                    }
-+                }
++                    KeyNavigation.down: container
  
 -                onClicked: if (typeof systemTrayState.activeApplet?.backAction !== "undefined" && systemTrayState.activeApplet.backAction.enabled) {
 -                    systemTrayState.activeApplet?.backAction.trigger()
 -                } else {
 -                    systemTrayState.setActiveApplet(null)
++                    onClicked: if (typeof systemTrayState.activeApplet?.backAction !== "undefined" && systemTrayState.activeApplet.backAction.enabled) {
++                        systemTrayState.activeApplet?.backAction.trigger()
++                    } else {
++                        systemTrayState.setActiveApplet(null)
++                    }
+                 }
+-            }
+ 
+-            Kirigami.Heading {
+-                Layout.fillWidth: true
+-                leftPadding: backButton.visible ? 0 : Kirigami.Units.largeSpacing
 +                Kirigami.Heading {
 +                    id: headingLabel
 +                    Layout.fillWidth: true
@@ -222,12 +230,14 @@ index 7e29cb1..bc311a9 100644
 +                    maximumLineCount: 1
 +                    textFormat: Text.PlainText
 +                    elide: systemTrayState.activeApplet ? Text.ElideRight : Text.ElideNone
-                 }
--            }
++                }
  
--            Kirigami.Heading {
--                Layout.fillWidth: true
--                leftPadding: backButton.visible ? 0 : Kirigami.Units.largeSpacing
+-                level: 1
+-                text: systemTrayState.activeApplet ? systemTrayState.activeApplet.plasmoid.title : i18n("Status and Notifications")
+-                maximumLineCount: 1
+-                textFormat: Text.PlainText
+-                elide: Text.ElideRight
+-            }
 +                // Do Not Disturb switch on the main tray header
 +                PlasmaComponents.Switch {
 +                    id: dndSwitch
@@ -250,12 +260,8 @@ index 7e29cb1..bc311a9 100644
 +                        }
 +                    }
  
--                level: 1
--                text: systemTrayState.activeApplet ? systemTrayState.activeApplet.plasmoid.title : i18n("Status and Notifications")
--                maximumLineCount: 1
--                textFormat: Text.PlainText
--                elide: Text.ElideRight
--            }
+-            Repeater {
+-                id: primaryActionButtons
 +                    indicator: Rectangle {
 +                        implicitWidth: Math.round(Kirigami.Units.gridUnit * 1.65)
 +                        implicitHeight: Kirigami.Units.gridUnit
@@ -280,8 +286,9 @@ index 7e29cb1..bc311a9 100644
 +                        }
 +                    }
  
--            Repeater {
--                id: primaryActionButtons
+-                model: {
+-                    if (actionsButton.applet === null) {
+-                        return [];
 +                    contentItem: RowLayout {
 +                        spacing: Kirigami.Units.smallSpacing
 +                        Kirigami.Icon {
@@ -304,10 +311,7 @@ index 7e29cb1..bc311a9 100644
 +                            implicitWidth: dndSwitch.indicator.width + dndSwitch.spacing
 +                        }
 +                    }
- 
--                model: {
--                    if (actionsButton.applet === null) {
--                        return [];
++
 +                    PlasmaComponents.ToolTip {
 +                        text: dndSwitch.text
 +                        enabled: !trayHeading.showDndText
@@ -455,8 +459,8 @@ index 7e29cb1..bc311a9 100644
 -                            qAction.trigger();
 +                        if (singleAction && !showAsMenu) {
 +                            singleAction.trigger();
-+                        }
-+                    }
+                         }
+                     }
 +                    PlasmaComponents.ToolTip {
 +                        text: actionsButton.text
 +                    }
@@ -470,10 +474,10 @@ index 7e29cb1..bc311a9 100644
 +                        delegate: PlasmaExtras.MenuItem {
 +                            required property PlasmaCore.Action modelData
 +                            action: modelData
-                         }
++                        }
 +                        onObjectAdded: (index, object) => configMenu.addMenuItem(object)
 +                        onObjectRemoved: (index, object) => configMenu.removeMenuItem(object)
-                     }
++                    }
                  }
 -            }
  
@@ -778,7 +782,10 @@ index 7e29cb1..bc311a9 100644
 +                            }
 +                            return Qt.formatTime(t, Qt.locale().timeFormat(Locale.ShortFormat).replace(/.ss?/i, ""));
 +                        }
-+
+ 
+-                KeyNavigation.down: backButton.KeyNavigation.down
+-                KeyNavigation.left: actionsButton.visible ? actionsButton : actionsButton.KeyNavigation.left
+-                KeyNavigation.right: pinButton
 +                        Layout.fillWidth: true
 +                        visible: notifRow.index < 3
 +                        spacing: 0
@@ -796,7 +803,7 @@ index 7e29cb1..bc311a9 100644
 +                                implicitWidth: Kirigami.Units.iconSizes.medium
 +                                implicitHeight: Kirigami.Units.iconSizes.medium
 +                                radius: Kirigami.Units.cornerRadius * 1.5
-+                                color: notifRow.critical ? Kirigami.Theme.negativeBackgroundColor : Kirigami.Theme.alternateBackgroundColor
++                                color: notifRow.critical ? Kirigami.Theme.negativeBackgroundColor : popup.glassRaisedColor
 +
 +                                Kirigami.Icon {
 +                                    anchors.centerIn: parent
@@ -806,7 +813,9 @@ index 7e29cb1..bc311a9 100644
 +                                    color: notifRow.critical ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
 +                                }
 +                            }
-+
+ 
+-                PlasmaComponents.ToolTip {
+-                    text: parent.visible ? parent.text : ""
 +                            ColumnLayout {
 +                                Layout.fillWidth: true
 +                                spacing: 2
@@ -886,7 +895,7 @@ index 7e29cb1..bc311a9 100644
 +                                                radius: Kirigami.Units.cornerRadius
 +                                                color: actBtn.index === 0
 +                                                    ? Kirigami.Theme.highlightColor
-+                                                    : Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.textColor, 0.10))
++                                                    : popup.glassRaisedColor
 +                                            }
 +
 +                                            contentItem: PlasmaComponents.Label {
@@ -930,17 +939,22 @@ index 7e29cb1..bc311a9 100644
 +                            visible: notifRow.index < Math.min(3, notificationsModel.count) - 1
 +                        }
 +                    }
-+                }
+                 }
+-                onClicked: actionsButton.applet.plasmoid.internalAction("configure").trigger();
+-            }
  
--                KeyNavigation.down: backButton.KeyNavigation.down
--                KeyNavigation.left: actionsButton.visible ? actionsButton : actionsButton.KeyNavigation.left
--                KeyNavigation.right: pinButton
+-            PlasmaComponents.ToolButton {
+-                id: pinButton
+-                checkable: true
+-                checked: Plasmoid.configuration.pin
+-                onToggled: Plasmoid.configuration.pin = checked
+-                icon.name: "window-pin"
 +                Kirigami.Separator {
 +                    Layout.fillWidth: true
 +                }
  
--                PlasmaComponents.ToolTip {
--                    text: parent.visible ? parent.text : ""
+-                display: PlasmaComponents.AbstractButton.IconOnly
+-                text: i18n("Keep Open")
 +                // "Diğer" section caption
 +                PlasmaComponents.Label {
 +                    Layout.fillWidth: true
@@ -952,16 +966,11 @@ index 7e29cb1..bc311a9 100644
 +                    color: Kirigami.Theme.disabledTextColor
 +                    font.pointSize: Kirigami.Theme.smallFont.pointSize
 +                    font.weight: Font.DemiBold
-                 }
--                onClicked: actionsButton.applet.plasmoid.internalAction("configure").trigger();
--            }
++                }
  
--            PlasmaComponents.ToolButton {
--                id: pinButton
--                checkable: true
--                checked: Plasmoid.configuration.pin
--                onToggled: Plasmoid.configuration.pin = checked
--                icon.name: "window-pin"
+-                KeyNavigation.down: backButton.KeyNavigation.down
+-                KeyNavigation.left: configureButton.visible ? configureButton : configureButton.KeyNavigation.left
+-                KeyNavigation.tab: hiddenItemsView.visible ? hiddenItemsView.layout : container.currentItem?.nextItemInFocusChain() ?? null
 +                // 2-column grid of remaining hidden tray items
 +                GridLayout {
 +                    Layout.fillWidth: true
@@ -990,14 +999,14 @@ index 7e29cb1..bc311a9 100644
 +                                return String(s).split("\n")[0].trim();
 +                            }
  
--                display: PlasmaComponents.AbstractButton.IconOnly
--                text: i18n("Keep Open")
+-                PlasmaComponents.ToolTip {
+-                    text: parent.text
 +                            Layout.fillWidth: true
 +                            implicitHeight: cardRow.implicitHeight + Kirigami.Units.largeSpacing * 1.5
 +                            radius: Kirigami.Units.cornerRadius * 1.5
-+                            color: cardMouse.containsMouse
-+                                ? Kirigami.Theme.alternateBackgroundColor
-+                                : Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.textColor, 0.05))
++                            color: cardMouse.containsMouse ? popup.glassRaisedColor : popup.glassColor
++                            border.width: 1
++                            border.color: popup.glassBorderColor
 +
 +                            MouseArea {
 +                                id: cardMouse
@@ -1017,10 +1026,7 @@ index 7e29cb1..bc311a9 100644
 +                                    }
 +                                }
 +                            }
- 
--                KeyNavigation.down: backButton.KeyNavigation.down
--                KeyNavigation.left: configureButton.visible ? configureButton : configureButton.KeyNavigation.left
--                KeyNavigation.tab: hiddenItemsView.visible ? hiddenItemsView.layout : container.currentItem?.nextItemInFocusChain() ?? null
++
 +                            RowLayout {
 +                                id: cardRow
 +                                anchors {
@@ -1042,9 +1048,7 @@ index 7e29cb1..bc311a9 100644
 +                                        source: itemCard.model.decoration || itemCard.model.IconName || itemCard.model.Icon || ""
 +                                    }
 +                                }
- 
--                PlasmaComponents.ToolTip {
--                    text: parent.text
++
 +                                ColumnLayout {
 +                                    Layout.fillWidth: true
 +                                    spacing: 1
@@ -1111,7 +1115,7 @@ index 7e29cb1..bc311a9 100644
              KeyNavigation.up: pinButton
              KeyNavigation.backtab: pinButton
  
-@@ -319,8 +938,6 @@ Item {
+@@ -319,8 +942,6 @@ Item {
          }
          visible: container.appletHasFooter
          height: container.footerHeight

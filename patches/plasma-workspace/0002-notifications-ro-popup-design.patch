@@ -34,7 +34,7 @@ index 2fecdbe..e176f4d 100644
              draggable: notificationItem.modelInterface.notificationType != NotificationManager.Notifications.JobType
              onDismissRequested: NotificationsApplet.Globals.popupNotificationsModel.close(NotificationsApplet.Globals.popupNotificationsModel.index(notificationItem.modelInterface.index, 0))
 diff --git a/applets/notifications/components/ActionContainer.qml b/applets/notifications/components/ActionContainer.qml
-index a9b26eb..3209152 100644
+index a9b26eb..41f21cb 100644
 --- a/applets/notifications/components/ActionContainer.qml
 +++ b/applets/notifications/components/ActionContainer.qml
 @@ -17,6 +17,9 @@ PlasmaComponents3.StackView {
@@ -160,7 +160,7 @@ index a9b26eb..3209152 100644
 +                // Default action: highlight fill; others: the card colour tinted towards the text colour
 +                color: popupButton.index === 0
 +                    ? Kirigami.Theme.highlightColor
-+                    : Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.textColor, 0.10))
++                    : Qt.alpha(Kirigami.Theme.textColor, 0.075) // Ro glass, like Control Center raised surfaces
              }
 +
 +            contentItem: PlasmaComponents3.Label {
@@ -273,7 +273,7 @@ index a50004c..4bedc24 100644
      smooth: true
  
 diff --git a/applets/notifications/delegates/DelegatePopup.qml b/applets/notifications/delegates/DelegatePopup.qml
-index 7780fdd..92d1c51 100644
+index 7780fdd..c63635e 100644
 --- a/applets/notifications/delegates/DelegatePopup.qml
 +++ b/applets/notifications/delegates/DelegatePopup.qml
 @@ -9,12 +9,10 @@ import QtQuick
@@ -337,7 +337,7 @@ index 7780fdd..92d1c51 100644
 +        implicitWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
 +        implicitHeight: implicitWidth
 +        radius: Kirigami.Units.cornerRadius * 1.5
-+        color: delegateRoot.critical ? Kirigami.Theme.negativeBackgroundColor : Kirigami.Theme.alternateBackgroundColor
++        color: delegateRoot.critical ? Kirigami.Theme.negativeBackgroundColor : Qt.alpha(Kirigami.Theme.textColor, 0.075)
 +        visible: icon.shown
 +
 +        Components.Icon {
