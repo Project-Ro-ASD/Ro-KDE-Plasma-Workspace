@@ -1,0 +1,50 @@
+diff --git a/applets/systemtray/CMakeLists.txt b/applets/systemtray/CMakeLists.txt
+index c670340..903c4c8 100644
+--- a/applets/systemtray/CMakeLists.txt
++++ b/applets/systemtray/CMakeLists.txt
+@@ -54,7 +54,7 @@ target_link_libraries(systemtray_static
+ 
+ set_property(TARGET systemtray_static PROPERTY POSITION_INDEPENDENT_CODE ON)
+ 
+-plasma_add_applet(org.kde.plasma.systemtray
++plasma_add_applet(org.ro.systemtray
+     CPP_SOURCES
+         systemtray.cpp
+     QML_SOURCES
+@@ -78,12 +78,12 @@ plasma_add_applet(org.kde.plasma.systemtray
+         main.xml
+ )
+ 
+-ecm_add_qml_module(systemtrayplugin URI org.kde.plasma.private.systemtray GENERATE_PLUGIN_SOURCE)
++ecm_add_qml_module(systemtrayplugin URI org.ro.private.systemtray GENERATE_PLUGIN_SOURCE)
+ target_sources(systemtrayplugin PRIVATE systemtraymodel.cpp)
+ target_link_libraries(systemtrayplugin PRIVATE systemtray_static)
+ ecm_finalize_qml_module(systemtrayplugin)
+ 
+-target_link_libraries(org.kde.plasma.systemtray PRIVATE systemtray_static)
++target_link_libraries(org.ro.systemtray PRIVATE systemtray_static)
+ 
+ if(BUILD_TESTING)
+   add_subdirectory(autotests)
+diff --git a/applets/systemtray/metadata.json b/applets/systemtray/metadata.json
+index 69b5671..4826817 100644
+--- a/applets/systemtray/metadata.json
++++ b/applets/systemtray/metadata.json
+@@ -115,7 +115,7 @@
+         ],
+         "Icon": "preferences-desktop-notification",
+         "License": "GPL-2.0+",
+-        "Name": "System Tray",
++        "Name": "Ro System Tray",
+         "Name[af]": "Stelsellaai",
+         "Name[ar]": "صينية النظام",
+         "Name[ast]": "Bandexa del sistema",
+@@ -198,7 +198,7 @@
+         "Name[tg]": "Лавҳачаи низомӣ",
+         "Name[th]": "ถาดระบบ",
+         "Name[tok]": "poki pi sitelen lili",
+-        "Name[tr]": "Sistem Tepsisi",
++        "Name[tr]": "Ro Tepsi",
+         "Name[ug]": "سىستېما قوندىقى",
+         "Name[uk]": "Системний лоток",
+         "Name[vi]": "Khay hệ thống",

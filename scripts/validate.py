@@ -10,8 +10,10 @@ COMPONENT = "ro-plasma-notifications"
 errors = []
 
 for rel in ["README.md", "VERSION", "AGENTS.md", "LICENSE", ".roasd/component.json", ".roasd/upstreams.json",
-            "docs/ARCHITECTURE.md", "docs/PATCH-PROVENANCE-TEMPLATE.md", "packaging/fedora/ro-plasma-notifications.spec",
-            "packaging/fedora/standalone-CMakeLists.txt", "tests/check-spec.sh"]:
+            "docs/ARCHITECTURE.md", "docs/PATCH-PROVENANCE-TEMPLATE.md",
+            "packaging/fedora/ro-plasma-notifications.spec", "packaging/fedora/standalone-CMakeLists.txt",
+            "packaging/fedora/ro-plasma-systemtray.spec", "packaging/fedora/systemtray-CMakeLists.txt",
+            "tests/check-spec.sh"]:
     if not (ROOT / rel).exists():
         errors.append(f"missing required file: {rel}")
 
@@ -36,10 +38,11 @@ version = (ROOT / "VERSION").read_text().strip() if (ROOT / "VERSION").exists() 
 if not re.fullmatch(r"\d+\.\d+\.\d+", version):
     errors.append("VERSION must contain a semantic version such as 0.1.0")
 
+allowed_patch_dirs = known | {"plasma-workspace-systemtray"}
 patches_dir = ROOT / "patches"
 for patch in sorted(patches_dir.rglob("*.patch")):
     rel = patch.relative_to(ROOT)
-    if patch.parent.parent != patches_dir or patch.parent.name not in known:
+    if patch.parent.parent != patches_dir or patch.parent.name not in allowed_patch_dirs:
         errors.append(f"{rel}: patch must live in patches/<known upstream project>/")
     if not re.fullmatch(r"\d{4}-[a-z0-9][a-z0-9-]*\.patch", patch.name):
         errors.append(f"{rel}: name must look like 0001-notifications-short-description.patch")

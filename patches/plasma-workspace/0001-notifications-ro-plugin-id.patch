@@ -335,8 +335,8 @@ index 4f42d0a..f2a254d 100644
 -        "Name[wa]": "Notifiaedjes",
 -        "Name[zh_CN]": "通知",
 -        "Name[zh_TW]": "通知",
-+        "Name": "Ro Notifications",
-+        "Name[tr]": "Ro Bildirimleri",
++        "Name": "Notifications",
++        "Name[tr]": "Bildirimler",
          "Website": "https://kde.org/plasma-desktop/"
      },
      "X-KDE-ParentApp": "org.kde.plasmashell",

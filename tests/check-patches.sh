@@ -24,12 +24,27 @@ actual = hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest()
 if actual != expected:
     sys.exit(f'Plasma workspace source checksum mismatch: expected {expected}, got {actual}')
 PY
-tar -xf "$work/src.tar.xz" -C "$work"
-src=$(find "$work" -maxdepth 1 -mindepth 1 -type d | head -1)
-cd "$src"; git init -q
-for p in "$OLDPWD"/patches/plasma-workspace/*.patch; do
-  echo "applying $(basename "$p")"
-  patch -p1 -s --fuzz=0 --no-backup-if-mismatch -f --dry-run < "$p"
-  patch -p1 -s --fuzz=0 --no-backup-if-mismatch -f < "$p"
-done
+
+apply_series() {
+  local dir="$1"
+  local sub="$work/$2"
+  mkdir -p "$sub"
+  tar -xf "$work/src.tar.xz" -C "$sub"
+  local src
+  src=$(find "$sub" -maxdepth 1 -mindepth 1 -type d | head -1)
+  (
+    cd "$src"
+    git init -q
+    for p in "$OLDPWD"/"$dir"/*.patch; do
+      echo "applying $(basename "$p") ($dir)"
+      patch -p1 -s --fuzz=0 --no-backup-if-mismatch -f --dry-run < "$p"
+      patch -p1 -s --fuzz=0 --no-backup-if-mismatch -f < "$p"
+    done
+  )
+}
+
+apply_series patches/plasma-workspace notifications
+if [ -d patches/plasma-workspace-systemtray ]; then
+  apply_series patches/plasma-workspace-systemtray systemtray
+fi
 echo "all patches apply"
