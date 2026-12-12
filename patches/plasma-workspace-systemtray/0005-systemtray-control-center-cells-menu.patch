@@ -1,0 +1,30 @@
+diff --git a/applets/systemtray/qml/main.qml b/applets/systemtray/qml/main.qml
+index 7b6c9b2..2da0c94 100644
+--- a/applets/systemtray/qml/main.qml
++++ b/applets/systemtray/qml/main.qml
+@@ -182,6 +182,10 @@ ContainmentItem {
+             applet.parent = controlCenterSlot;
+             applet.anchors.fill = controlCenterSlot;
+             applet.visible = true;
++            // Control Center's icons take the same cell length as the tray's own icons
++            if ("trayCellLength" in applet) {
++                applet.trayCellLength = Qt.binding(() => root.vertical ? tasksGrid.cellHeight : tasksGrid.cellWidth);
++            }
+             const full = applet.fullRepresentationItem;
+             if (full && full.parent === null) {
+                 full.parent = preloadedStorage;
+@@ -351,6 +355,14 @@ ContainmentItem {
+                 readonly property Item compact: root.controlCenterApplet?.compactRepresentationItem ?? null
+                 implicitWidth: root.vertical ? 0 : (compact ? Math.max(compact.implicitWidth, compact.Layout.preferredWidth) : 0)
+                 implicitHeight: root.vertical ? (compact ? Math.max(compact.implicitHeight, compact.Layout.preferredHeight) : 0) : 0
++
++                // Right click on Control Center's icons opens its own menu (Configure Control Center…), as for other tray applets
++                MouseArea {
++                    anchors.fill: parent
++                    z: -1
++                    acceptedButtons: Qt.RightButton
++                    onPressed: mouse => Plasmoid.showPlasmoidMenu(root.controlCenterApplet, mouse.x, mouse.y)
++                }
+             }
+ 
+             ExpanderArrow {
