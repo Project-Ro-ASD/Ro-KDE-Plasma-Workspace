@@ -1,0 +1,87 @@
+# Ro-KDE-Plasma-Workspace: the Ro-ASD system tray applet, derived from KDE Plasma's
+# system tray applet (plasma-workspace, applets/systemtray).
+# Built from the plasma-workspace source archive plus the Ro patches in
+# patches/plasma-workspace-systemtray; no Fedora package is replaced.
+%global plasma_workspace_version 6.8.4
+%global plasma_workspace_series 6.8
+
+Name:           ro-plasma-systemtray
+Version:        0.1.0
+Release:        1%{?dist}
+Summary:        Ro-ASD system tray applet, derived from KDE Plasma
+License:        GPL-2.0-or-later AND LGPL-2.0-or-later
+URL:            https://github.com/Project-Ro-ASD/Ro-KDE-Plasma-Workspace
+Source0:        https://download.kde.org/stable/plasma/%{plasma_workspace_version}/plasma-workspace-%{plasma_workspace_version}.tar.xz
+# Standalone build root: builds only libdbusmenuqt and applets/systemtray.
+Source1:        systemtray-CMakeLists.txt
+# Ro patches, in order (tests/check-spec.sh checks that every patches/plasma-workspace-systemtray/*.patch is listed)
+Patch0:         0001-systemtray-ro-plugin-id.patch
+Patch1:         0002-systemtray-ro-design.patch
+Patch2:         0003-systemtray-panel-items.patch
+
+BuildRequires:  cmake
+BuildRequires:  extra-cmake-modules
+BuildRequires:  gcc-c++
+BuildRequires:  gettext
+BuildRequires:  kf6-rpm-macros
+BuildRequires:  cmake(Qt6Core)
+BuildRequires:  cmake(Qt6DBus)
+BuildRequires:  cmake(Qt6Gui)
+BuildRequires:  cmake(Qt6Quick)
+BuildRequires:  cmake(Qt6Widgets)
+BuildRequires:  cmake(Plasma)
+BuildRequires:  cmake(PlasmaQuick)
+BuildRequires:  cmake(KF6Config)
+BuildRequires:  cmake(KF6I18n)
+BuildRequires:  cmake(KF6IconThemes)
+BuildRequires:  cmake(KF6ItemModels)
+BuildRequires:  cmake(KF6JobWidgets)
+BuildRequires:  cmake(KF6KIO)
+BuildRequires:  cmake(KF6Service)
+BuildRequires:  cmake(KF6StatusNotifierItem)
+BuildRequires:  cmake(KF6WindowSystem)
+BuildRequires:  cmake(KF6XmlGui)
+
+Requires:       plasma-workspace >= %{plasma_workspace_series}
+Requires:       plasma-workspace < 6.9
+
+%description
+The system tray applet of Ro-ASD. It is based on the Plasma system tray applet
+(applets/systemtray) from plasma-workspace %{plasma_workspace_version}, built as
+a separate plugin (org.ro.systemtray) with its private QML module
+(org.ro.private.systemtray) next to Fedora's org.kde.plasma.systemtray. It
+carries the Ro "R · Önce bildirimler" popup design without replacing any Fedora
+file.
+
+%prep
+%autosetup -p1 -n plasma-workspace-%{plasma_workspace_version}
+# Build only libdbusmenuqt and applets/systemtray with the standalone build root.
+cp %{SOURCE1} CMakeLists.txt
+
+%build
+%cmake_kf6 -DBUILD_TESTING=OFF
+%cmake_build --target org.ro.systemtray systemtrayplugin
+
+%install
+%cmake_install
+# Plasma loads an applet's QML translations from plasma_applet_<plugin id>.
+for po in po/*/plasma_applet_org.kde.plasma.systemtray.po; do
+    lang=$(basename $(dirname $po))
+    install -d %{buildroot}%{_datadir}/locale/$lang/LC_MESSAGES
+    msgfmt -o %{buildroot}%{_datadir}/locale/$lang/LC_MESSAGES/plasma_applet_org.ro.systemtray.mo $po
+done
+%find_lang plasma_applet_org.ro.systemtray
+
+%files -f plasma_applet_org.ro.systemtray.lang
+%license LICENSES/GPL-2.0-or-later.txt LICENSES/LGPL-2.0-or-later.txt
+%{_qt6_plugindir}/plasma/applets/org.ro.systemtray.so
+%{_qt6_qmldir}/org/ro/private/systemtray/
+
+%changelog
+* Sat Dec 12 2026 Project Ro-ASD <contact@roasd.org> - 0.1.0-1
+- First package: the Plasma system tray applet from plasma-workspace 6.8.4
+  built standalone as org.ro.systemtray with QML module
+  org.ro.private.systemtray, the R "Önce bildirimler" popup layout, and
+  translations installed under plasma_applet_org.ro.systemtray.
+- Panel row: hover background on tray icons and the arrow; the popup
+  opened from the arrow highlights only the arrow.

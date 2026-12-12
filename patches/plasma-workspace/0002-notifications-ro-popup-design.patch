@@ -1,0 +1,614 @@
+diff --git a/applets/notifications/NotificationPopup.qml b/applets/notifications/NotificationPopup.qml
+index 2fecdbe..e176f4d 100644
+--- a/applets/notifications/NotificationPopup.qml
++++ b/applets/notifications/NotificationPopup.qml
+@@ -54,7 +54,10 @@ NotificationsApplet.NotificationWindow {
+ 
+     visible: false
+ 
+-    height: mainItem.implicitHeight + topPadding + bottomPadding
++    // Height the popup really needs: the card content only
++    readonly property real stackHeight: Math.ceil(Math.min(notificationItem.implicitHeight, notificationItem.contentHeight))
++
++    height: stackHeight
+     width: mainItem.implicitWidth + leftPadding + rightPadding
+ 
+     mainItem: KQuickAddons.MouseEventListener {
+@@ -121,10 +124,17 @@ NotificationsApplet.NotificationWindow {
+         DraggableDelegate {
+             anchors {
+                 fill: parent
+-                topMargin: notificationPopup.modelInterface.closable || notificationPopup.modelInterface.dismissable || notificationPopup.modelInterface.configurable ? -notificationPopup.topPadding : 0
++                // The card draws its own padding, so it also covers the window paddings
++                leftMargin: -notificationPopup.leftPadding
++                rightMargin: -notificationPopup.rightPadding
++                topMargin: -notificationPopup.topPadding
++                bottomMargin: -notificationPopup.bottomPadding
+             }
+             leftPadding: 0
+             rightPadding: 0
++            // The card draws its own inner padding, the delegate must not add any
++            topPadding: 0
++            bottomPadding: 0
+             hoverEnabled: true
+             draggable: notificationItem.modelInterface.notificationType != NotificationManager.Notifications.JobType
+             onDismissRequested: NotificationsApplet.Globals.popupNotificationsModel.close(NotificationsApplet.Globals.popupNotificationsModel.index(notificationItem.modelInterface.index, 0))
+diff --git a/applets/notifications/components/ActionContainer.qml b/applets/notifications/components/ActionContainer.qml
+index a9b26eb..41f21cb 100644
+--- a/applets/notifications/components/ActionContainer.qml
++++ b/applets/notifications/components/ActionContainer.qml
+@@ -17,6 +17,9 @@ PlasmaComponents3.StackView {
+ 
+     property ModelInterface modelInterface
+ 
++    // The popup renders the actions as pills with the first (default) one highlighted
++    property bool roCard: false
++
+     implicitWidth: currentItem.Layout.maximumWidth < Infinity ? currentItem.Layout.maximumWidth : currentItem.implicitWidth
+     implicitHeight: currentItem.implicitHeight
+ 
+@@ -68,11 +71,12 @@ PlasmaComponents3.StackView {
+     RowLayout {
+         id: actionRow
+         visible: actionContainer.currentItem === actionRow
+-        spacing: 0
++        spacing: actionContainer.roCard ? Kirigami.Units.smallSpacing : 0
+ 
+         Item {
+             Layout.fillWidth: true
+             Layout.fillHeight: true
++            visible: !actionContainer.roCard
+         }
+ 
+         Repeater {
+@@ -107,27 +111,94 @@ PlasmaComponents3.StackView {
+                 return buttons;
+             }
+ 
+-            PlasmaComponents3.ToolButton {
+-                required property int index
+-                required property string label
+-                required property string actionName
+-                Layout.fillWidth: true
+-                Layout.maximumWidth: implicitWidth
+-                Layout.leftMargin: index > 0 ? Kirigami.Units.smallSpacing : 0
+-
+-                flat: false
+-                // why does it spit "cannot assign undefined to string" when a notification becomes expired?
+-                text: label || ""
+-
+-                onClicked: {
+-                    if (actionName === "inline-reply") {
+-                        actionContainer.beginReply();
+-                        return;
+-                    }
+-
+-                    actionContainer.modelInterface.actionInvoked(actionName);
+-                }
++            delegate: actionContainer.roCard ? popupButtonComponent : historyButtonComponent
++        }
++
++        // Pushes the popup buttons to the left
++        Item {
++            Layout.fillWidth: true
++            Layout.fillHeight: false
++            visible: actionContainer.roCard
++        }
++    }
++
++    function invokeAction(actionName: string): void {
++        if (actionName === "inline-reply") {
++            actionContainer.beginReply();
++            return;
++        }
++
++        actionContainer.modelInterface.actionInvoked(actionName);
++    }
++
++    // Upstream look, used by the history
++    Component {
++        id: historyButtonComponent
++        PlasmaComponents3.ToolButton {
++            required property int index
++            required property string label
++            required property string actionName
++            Layout.fillWidth: true
++            Layout.maximumWidth: implicitWidth
++            Layout.leftMargin: index > 0 ? Kirigami.Units.smallSpacing : 0
++
++            flat: false
++            // why does it spit "cannot assign undefined to string" when a notification becomes expired?
++            text: label || ""
++
++            onClicked: actionContainer.invokeAction(actionName)
++        }
++    }
++
++    // Popup look: the first (default) action is filled with the highlight colour,
++    // the others have a flat background from the Button colour set. No outlines.
++    Component {
++        id: popupButtonComponent
++        PlasmaComponents3.ToolButton {
++            id: popupButton
++            required property int index
++            required property string label
++            required property string actionName
++
++            // Sized to the text, never stretched
++            Layout.fillWidth: false
++            Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
++
++            flat: true
++            text: label || ""
++
++            // Mock .btn: padding 6px 14px
++            leftPadding: Kirigami.Units.largeSpacing
++            rightPadding: Kirigami.Units.largeSpacing
++            topPadding: Kirigami.Units.smallSpacing
++            bottomPadding: Kirigami.Units.smallSpacing
++            implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
++            implicitHeight: contentItem.implicitHeight + topPadding + bottomPadding
++
++            background: Rectangle {
++                // Window colour set = the colours of the card itself
++                Kirigami.Theme.inherit: false
++                Kirigami.Theme.colorSet: Kirigami.Theme.Window
++
++                implicitWidth: popupButton.implicitWidth
++                implicitHeight: popupButton.implicitHeight
++                radius: Kirigami.Units.cornerRadius
++                // Default action: highlight fill; others: the card colour tinted towards the text colour
++                color: popupButton.index === 0
++                    ? Kirigami.Theme.highlightColor
++                    : Qt.alpha(Kirigami.Theme.textColor, 0.075) // Ro glass, like Control Center raised surfaces
+             }
++
++            contentItem: PlasmaComponents3.Label {
++                text: popupButton.text
++                color: popupButton.index === 0 ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
++                font.weight: Font.DemiBold
++                horizontalAlignment: Text.AlignHCenter
++                verticalAlignment: Text.AlignVCenter
++                elide: Text.ElideRight
++            }
++
++            onClicked: actionContainer.invokeAction(actionName)
+         }
+     }
+ 
+diff --git a/applets/notifications/components/FooterLoader.qml b/applets/notifications/components/FooterLoader.qml
+index dd3c1a8..489a643 100644
+--- a/applets/notifications/components/FooterLoader.qml
++++ b/applets/notifications/components/FooterLoader.qml
+@@ -17,6 +17,9 @@ Loader {
+     property ModelInterface modelInterface
+     property Item iconContainerItem
+ 
++    // Popup-only styling for the actions and jobs it contains
++    property bool roCard: false
++
+     Layout.fillWidth: true
+     // implicitHeight, while used when preferredHeight is not set (-1),
+     // this does not propagate properly through the Loader.
+@@ -41,6 +44,7 @@ Loader {
+         ActionContainer {
+             id: actionContainer
+             Layout.fillWidth: true
++            roCard: footerLoader.roCard
+             modelInterface: footerLoader.modelInterface
+         }
+     }
+diff --git a/applets/notifications/components/HeadingButtons.qml b/applets/notifications/components/HeadingButtons.qml
+index 6d162ff..70da4fc 100644
+--- a/applets/notifications/components/HeadingButtons.qml
++++ b/applets/notifications/components/HeadingButtons.qml
+@@ -24,6 +24,13 @@ RowLayout {
+     required property ModelInterface modelInterface
+     property alias closeButtonTooltip: closeButtonToolTip.text
+ 
++    // The popup shows the age next to the application name instead of in its own label
++    property bool showAge: true
++    // The popup always shows "Just now" for fresh notifications, history leaves it implicit
++    property bool showJustNow: false
++    // The age or remaining time, whichever the label would show
++    readonly property alias ageText: ageLabel.text
++
+     readonly property string __applicationName: modelInterface.applicationName + (modelInterface.originName ? " · " + modelInterface.originName : "")
+ 
+     Connections {
+@@ -57,7 +64,7 @@ RowLayout {
+         // the "n minutes ago" text, for jobs we show remaining time instead
+         // updated periodically by a Timer hence this property with generate() function
+         property string agoText: ""
+-        visible: text !== ""
++        visible: headingButtons.showAge && text !== ""
+         level: 5
+         opacity: 0.9
+         wrapMode: Text.NoWrap
+@@ -76,7 +83,7 @@ RowLayout {
+             let deltaMinutes = Math.floor((Date.now() - time.getTime()) / 1000 / 60);
+             if (deltaMinutes < 1) {
+                 // "Just now" is implied by
+-                return headingButtons.modelInterface.inHistory
++                return headingButtons.modelInterface.inHistory || headingButtons.showJustNow
+                     ? i18ndc("plasma_applet_org.kde.plasma.notifications", "Notification was added less than a minute ago, keep short", "Just now")
+                     : "";
+             }
+@@ -177,6 +184,12 @@ RowLayout {
+ 
+     PlasmaComponents3.ToolButton {
+         id: closeButton
++        leftPadding: headingButtons.showAge ? undefined : 2
++        rightPadding: headingButtons.showAge ? undefined : 2
++        topPadding: headingButtons.showAge ? undefined : 2
++        bottomPadding: headingButtons.showAge ? undefined : 2
++        implicitWidth: headingButtons.showAge ? undefined : Kirigami.Units.iconSizes.small + 4
++        implicitHeight: headingButtons.showAge ? undefined : Kirigami.Units.iconSizes.small + 4
+         visible: headingButtons.modelInterface.closable
+         icon.name: "window-close"
+ 
+diff --git a/applets/notifications/components/Icon.qml b/applets/notifications/components/Icon.qml
+index a50004c..4bedc24 100644
+--- a/applets/notifications/components/Icon.qml
++++ b/applets/notifications/components/Icon.qml
+@@ -19,12 +19,18 @@ Kirigami.Icon {
+     property ModelInterface modelInterface
+     readonly property bool dragging: (jobIconLoader.item as JobIconItem)?.dragging ?? false
+ 
++    // The popup shows the application icon when the notification has no icon of its own
++    property bool fallbackToApplicationIcon: false
++
+     implicitWidth: Kirigami.Units.iconSizes.large
+     implicitHeight: Kirigami.Units.iconSizes.large
+ 
+-    source: modelInterface.icon !== modelInterface.applicationIconSource ? modelInterface.icon : null
++    source: fallbackToApplicationIcon
++        ? (modelInterface.icon || modelInterface.applicationIconSource)
++        : (modelInterface.icon !== modelInterface.applicationIconSource ? modelInterface.icon : null)
+     // don't show two identical icons
+-    visible: valid || ((jobIconLoader.item as JobIconItem)?.shown ?? false)
++    readonly property bool shown: valid || ((jobIconLoader.item as JobIconItem)?.shown ?? false)
++    visible: shown
+ 
+     smooth: true
+ 
+diff --git a/applets/notifications/delegates/DelegatePopup.qml b/applets/notifications/delegates/DelegatePopup.qml
+index 7780fdd..c63635e 100644
+--- a/applets/notifications/delegates/DelegatePopup.qml
++++ b/applets/notifications/delegates/DelegatePopup.qml
+@@ -9,12 +9,10 @@ import QtQuick
+ import QtQuick.Layouts
+ 
+ import org.kde.plasma.components as PlasmaComponents3
+-import org.kde.plasma.extras as PlasmaExtras
+ import org.kde.kirigami as Kirigami
+ import org.kde.kquickcontrolsaddons as KQuickControlsAddons
+ 
+ import org.kde.notificationmanager as NotificationManager
+-import plasma.applet.org.ro.notifications as Notifications
+ 
+ import "../components" as Components
+ 
+@@ -27,147 +25,142 @@ BaseDelegate {
+     body: bodyLabel
+     icon: icon
+     footer: footerLoader.item as Item
+-    columns: 3
++    columns: 2
++    columnSpacing: Kirigami.Units.largeSpacing
++    rowSpacing: Kirigami.Units.smallSpacing
+ 
+     Accessible.role: Accessible.Notification
+ 
+-    readonly property int __firstColumn: modelInterface.urgency === NotificationManager.Notifications.CriticalUrgency ? 1 : 0
++    // Height of the card as it is really laid out (bottom of the lowest visible element plus padding)
++    readonly property real contentHeight: Math.max(iconContainer.visible ? iconContainer.y + iconContainer.height : 0,
++                                                   textColumn.y + textColumn.childrenRect.y + textColumn.childrenRect.height)
++                                          + Math.round(Kirigami.Units.largeSpacing * 1.5)
+ 
+-    PlasmaExtras.PlasmoidHeading {
+-        id: heading
+-        topInset: 0
+-        Layout.fillWidth: true
+-        Layout.columnSpan: delegateRoot.__firstColumn + 2
+-        bottomPadding: 0
+-        // We want the close button borders to touch popup borders
+-        leftPadding: Layout.mirrored ? -delegateRoot.modelInterface.popupLeftPadding : 0
+-        rightPadding: Layout.mirrored ? 0 : -delegateRoot.modelInterface.popupRightPadding
+-
+-        // HACK PlasmoidHeading is a QQC2 Control which accepts left mouse button by default,
+-        // which breaks the popup default action mouse handler, cf. QTBUG-89785
+-        Component.onCompleted: Notifications.InputDisabler.makeTransparentForInput(this)
++    readonly property bool critical: modelInterface.urgency === NotificationManager.Notifications.CriticalUrgency
+ 
+-        contentItem: Components.NotificationHeader {
++    // Rounded app icon tile on the left
++    Rectangle {
++        id: iconContainer
++
++        Layout.row: 0
++        Layout.column: 0
++        Layout.alignment: Qt.AlignTop
++        // Inner padding of the card
++        Layout.margins: Math.round(Kirigami.Units.largeSpacing * 1.5)
++        Layout.rightMargin: 0
++
++        // 40 px at the default scale
++        implicitWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
++        implicitHeight: implicitWidth
++        radius: Kirigami.Units.cornerRadius * 1.5
++        color: delegateRoot.critical ? Kirigami.Theme.negativeBackgroundColor : Qt.alpha(Kirigami.Theme.textColor, 0.075)
++        visible: icon.shown
++
++        Components.Icon {
++            id: icon
++
++            anchors.centerIn: parent
++            width: Kirigami.Units.iconSizes.medium
++            height: Kirigami.Units.iconSizes.medium
++            color: delegateRoot.critical ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
++            // The job icon (file icon with progress) replaces the application icon
++            fallbackToApplicationIcon: !(delegateRoot.modelInterface.jobDetails?.effectiveDestUrl ?? false)
+             modelInterface: delegateRoot.modelInterface
+         }
+     }
+ 
+-    // Horizontal timeout indicator
+-    Item {
+-        Layout.fillWidth: true
+-        Layout.row: 1
+-        Layout.columnSpan: delegateRoot.__firstColumn + 2
+-        // Hug the top, left, and right
+-        Layout.topMargin: -((delegateRoot.rowSpacing * 2) + height)
+-        Layout.leftMargin: -delegateRoot.modelInterface.popupLeftPadding
+-        Layout.rightMargin: -delegateRoot.modelInterface.popupRightPadding
+-        implicitHeight: 2
+-        implicitWidth: -1
+-        visible: !criticalNotificationIndicator.visible && Notifications.Globals.notificationSettings.showPopupTimeout
+-
+-        Rectangle {
+-            readonly property real completionFraction: {
+-                if (delegateRoot.modelInterface.timeout === 0) {
+-                    return 0
+-                }
++    ColumnLayout {
++        id: textColumn
+ 
+-                return delegateRoot.modelInterface.remainingTime / delegateRoot.modelInterface.timeout
++        Layout.row: 0
++        Layout.column: 1
++        Layout.fillWidth: true
++        // Inner padding of the card
++        Layout.margins: Math.round(Kirigami.Units.largeSpacing * 1.5)
++        Layout.leftMargin: 0
++        spacing: Kirigami.Units.smallSpacing
++
++        // App name and relative time, with the action buttons on the far right
++        RowLayout {
++            Layout.fillWidth: true
++            spacing: Kirigami.Units.smallSpacing
++
++            Kirigami.Heading {
++                id: metaLabel
++
++                Layout.fillWidth: true
++                level: 5
++                color: Kirigami.Theme.disabledTextColor
++                textFormat: Text.PlainText
++                elide: Text.ElideMiddle
++                maximumLineCount: 1
++                text: delegateRoot.modelInterface.applicationName
++                      + (headingButtons.ageText ? " · " + headingButtons.ageText : "")
+             }
+ 
+-            height: parent.height
+-            width: Math.round(parent.width * completionFraction)
+-            anchors.left: parent.left
+-
+-            color: Kirigami.Theme.highlightColor
++            Components.HeadingButtons {
++                id: headingButtons
++                modelInterface: delegateRoot.modelInterface
++                showAge: false
++                showJustNow: true
++            }
+         }
+-    }
+-
+-    Rectangle {
+-        id: criticalNotificationIndicator
+-        Layout.fillHeight: true
+-        Layout.leftMargin: Layout.mirrored ? 0 : -delegateRoot.modelInterface.popupLeftPadding
+-        Layout.rightMargin: Layout.mirrored ? -delegateRoot.modelInterface.popupRightPadding : 0
+-        Layout.topMargin: -delegateRoot.rowSpacing
+-        Layout.bottomMargin: -delegateRoot.rowSpacing
+-        Layout.rowSpan: 3
+-
+-        implicitWidth: 4
+-        height: parent.height
+-        color: Kirigami.Theme.neutralTextColor
+-        visible: delegateRoot.modelInterface.urgency === NotificationManager.Notifications.CriticalUrgency
+-    }
+ 
+-    Components.Summary {
+-        id: summary
+-        // Base layout intentionally has no row spacing, so add top padding here when needed
+-        Layout.topMargin: delegateRoot.hasBodyText || icon.visible ? Kirigami.Units.smallSpacing : 0
+-        Layout.fillWidth: true
+-        Layout.row: 2
+-        Layout.column: delegateRoot.__firstColumn
+-        Layout.columnSpan: icon.visible ? 1 : 2
+-        modelInterface: delegateRoot.modelInterface
++        Components.Summary {
++            Layout.fillWidth: true
++            // Bold and a little larger than the body (set last so nothing in Summary overrides it)
++            font.weight: Font.Bold
++            font.bold: true
++            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.1
++            modelInterface: delegateRoot.modelInterface
+ 
+-        KQuickControlsAddons.MouseEventListener {
+-            anchors.fill: parent
+-            visible: delegateRoot.modelInterface.hasDefaultAction && !delegateRoot.hasBodyText
+-            onClicked: delegateRoot.modelInterface.defaultActionInvoked();
++            KQuickControlsAddons.MouseEventListener {
++                anchors.fill: parent
++                visible: delegateRoot.modelInterface.hasDefaultAction && !delegateRoot.hasBodyText
++                onClicked: delegateRoot.modelInterface.defaultActionInvoked();
++            }
+         }
+-    }
+-
+-    Components.Icon {
+-        id: icon
+-        // Base layout intentionally has no row spacing, so add top padding here
+-        Layout.topMargin: Kirigami.Units.smallSpacing
+-        Layout.row: 2
+-        Layout.column: delegateRoot.__firstColumn + 1
+-        Layout.rowSpan: 2
+-        modelInterface: delegateRoot.modelInterface
+-    }
+ 
+-    KQuickControlsAddons.MouseEventListener {
+-        // Base layout intentionally has no row spacing, so add top padding here when needed
+-        Layout.topMargin: summary.visible ? 0 : Kirigami.Units.smallSpacing
+-        Layout.fillWidth: true
+-        Layout.fillHeight: true
+-        Layout.row: summary.visible ? 3 : 2
+-        Layout.column: delegateRoot.__firstColumn
+-        Layout.columnSpan: icon.visible ? 1 : 2
+-        Layout.maximumHeight: Kirigami.Units.gridUnit * delegateRoot.modelInterface.maximumLineCount
+-        // The body doesn't need to influence the implicit width in any way, this avoids a binding loop
+-        implicitWidth: -1
+-        implicitHeight: scroll.implicitHeight
+-        visible: delegateRoot.hasBodyText
+-        onClicked: {
+-            if (delegateRoot.modelInterface.hasDefaultAction && !delegateRoot.hoveredLink) {
+-                delegateRoot.modelInterface.defaultActionInvoked();
++        KQuickControlsAddons.MouseEventListener {
++            Layout.fillWidth: true
++            // Exactly as tall as the text (up to the line limit), never stretched
++            Layout.fillHeight: false
++            Layout.preferredHeight: Math.min(scroll.implicitHeight, Layout.maximumHeight)
++            Layout.maximumHeight: Kirigami.Units.gridUnit * delegateRoot.modelInterface.maximumLineCount
++            // The body doesn't need to influence the implicit width in any way, this avoids a binding loop
++            implicitWidth: -1
++            implicitHeight: scroll.implicitHeight
++            visible: delegateRoot.hasBodyText
++            onClicked: {
++                if (delegateRoot.modelInterface.hasDefaultAction && !delegateRoot.hoveredLink) {
++                    delegateRoot.modelInterface.defaultActionInvoked();
++                }
+             }
+-        }
+-        PlasmaComponents3.ScrollView {
+-            id: scroll
+-            anchors.fill: parent
+-            contentWidth: bodyLabel.width
+-
+-            // This avoids a binding loop
+-            PlasmaComponents3.ScrollBar.vertical.visible: delegateRoot.modelInterface.maximumLineCount > 0 && bodyLabel.implicitHeight > parent.Layout.maximumHeight
+-            PlasmaComponents3.ScrollBar.horizontal.visible: false
+-
+-            Components.Body {
+-                id: bodyLabel
+-                width: scroll.width - scroll.PlasmaComponents3.ScrollBar.vertical.width
+-                modelInterface: delegateRoot.modelInterface
+-                Accessible.ignored: true // ignore HTML body in favor of Accessible.description on delegateRoot
++            PlasmaComponents3.ScrollView {
++                id: scroll
++                anchors.fill: parent
++                contentWidth: bodyLabel.width
++
++                // This avoids a binding loop
++                PlasmaComponents3.ScrollBar.vertical.visible: delegateRoot.modelInterface.maximumLineCount > 0 && bodyLabel.implicitHeight > parent.Layout.maximumHeight
++                PlasmaComponents3.ScrollBar.horizontal.visible: false
++
++                Components.Body {
++                    id: bodyLabel
++                    width: scroll.width > 0 ? scroll.width - scroll.PlasmaComponents3.ScrollBar.vertical.width : delegateRoot.textPreferredWidth
++                    color: Kirigami.Theme.disabledTextColor
++                    modelInterface: delegateRoot.modelInterface
++                    Accessible.ignored: true // ignore HTML body in favor of Accessible.description on delegateRoot
++                }
+             }
+         }
+-    }
+ 
+-    Components.FooterLoader {
+-        id: footerLoader
+-        Layout.fillWidth: true
+-        Layout.row: 4
+-        Layout.column: delegateRoot.__firstColumn
+-        Layout.columnSpan: 2
+-        modelInterface: delegateRoot.modelInterface
+-        iconContainerItem: icon
++        Components.FooterLoader {
++            id: footerLoader
++            Layout.fillWidth: true
++            roCard: true
++            modelInterface: delegateRoot.modelInterface
++            iconContainerItem: icon
++        }
+     }
+ }
+-
+diff --git a/applets/notifications/global/Globals.qml b/applets/notifications/global/Globals.qml
+index 2708275..ca4f69a 100644
+--- a/applets/notifications/global/Globals.qml
++++ b/applets/notifications/global/Globals.qml
+@@ -393,21 +393,21 @@ QtObject {
+                 // We want to calculate the new position based on its original target position to avoid positioning it and then
+                 // positioning it again, hence the temporary Qt.rect with explicit "y" and not just the popup as a whole
+                 if (obstructingDialog && obstructingDialog.visible
+-                        && rectIntersect(obstructingDialog, Qt.rect(popup.x, y, popup.width, popup.height))) {
++                        && rectIntersect(obstructingDialog, Qt.rect(popup.x, y, popup.width, popup.stackHeight))) {
+                     y = obstructingDialog.y + obstructingDialog.height + popupEdgeDistance;
+                 }
+                 popup.y = y;
+                 // If the popup isn't ready yet, ignore its occupied space for now.
+                 // We'll reposition everything in onHeightChanged eventually.
+-                y += popup.height + (popup.height > 0 ? popupSpacing : 0);
++                y += popup.stackHeight + (popup.stackHeight > 0 ? popupSpacing : 0);
+             } else {
+-                y -= popup.height;
++                y -= popup.stackHeight;
+                 if (obstructingDialog && obstructingDialog.visible
+-                        && rectIntersect(obstructingDialog, Qt.rect(popup.x, y, popup.width, popup.height))) {
+-                    y = obstructingDialog.y - popup.height - popupEdgeDistance;
++                        && rectIntersect(obstructingDialog, Qt.rect(popup.x, y, popup.width, popup.stackHeight))) {
++                    y = obstructingDialog.y - popup.stackHeight - popupEdgeDistance;
+                 }
+                 popup.y = y;
+-                if (popup.height > 0) {
++                if (popup.stackHeight > 0) {
+                     y -= popupSpacing;
+                 }
+             }
+@@ -416,7 +416,7 @@ QtObject {
+             var visible = true;
+             if (i > 0) { // however always show at least one popup
+                 if (effectivePopupLocation & Qt.AlignTop) {
+-                    visible = (popup.y + popup.height < screenRect.y + (screenRect.height * popupMaximumScreenFill));
++                    visible = (popup.y + popup.stackHeight < screenRect.y + (screenRect.height * popupMaximumScreenFill));
+                 } else {
+                     visible = (popup.y > screenRect.y + (screenRect.height * (1 - popupMaximumScreenFill)));
+                 }
+@@ -682,7 +682,7 @@ QtObject {
+                 }
+             }
+             // popup width is fixed
+-            onHeightChanged: globals.positionPopups()
++            onStackHeightChanged: globals.repositionTimer.restart()
+ 
+             Component.onCompleted: {
+                 if (globals.inhibited) {
+@@ -739,7 +739,7 @@ QtObject {
+ 
+     // Normally popups are repositioned through Qt.callLater but in case of e.g. screen geometry changes we want to compress that
+     property Timer repositionTimer: Timer {
+-        interval: 250
++        interval: 50
+         onTriggered: globals.positionPopups()
+     }
+ 

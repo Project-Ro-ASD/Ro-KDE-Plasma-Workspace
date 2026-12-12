@@ -1,0 +1,41 @@
+# Standalone build of the Plasma system tray applet as Ro-ASD's org.ro.systemtray.
+# Copied over the top-level CMakeLists.txt of the plasma-workspace source archive by the spec.
+cmake_minimum_required(VERSION 3.20)
+
+project(ro-plasma-systemtray LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+set(plasma-workspace_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+configure_file(config-X11.h.cmake ${CMAKE_CURRENT_BINARY_DIR}/config-X11.h)
+include_directories(${CMAKE_CURRENT_BINARY_DIR})
+
+find_package(ECM 6.0 REQUIRED NO_MODULE)
+set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+
+include(KDEInstallDirs)
+include(KDECMakeSettings)
+include(KDECompilerSettings NO_POLICY_SCOPE)
+include(ECMQmlModule)
+include(ECMQtDeclareLoggingCategory)
+
+find_package(Qt6 REQUIRED COMPONENTS Core Gui GuiPrivate Quick DBus Widgets)
+
+find_package(Plasma REQUIRED)
+find_package(PlasmaQuick REQUIRED)
+find_package(KF6 REQUIRED COMPONENTS
+    Config
+    I18n
+    IconThemes
+    ItemModels
+    JobWidgets
+    KIO
+    Service
+    StatusNotifierItem
+    WindowSystem
+    XmlGui
+)
+
+add_subdirectory(libdbusmenuqt)
+add_subdirectory(applets/systemtray)

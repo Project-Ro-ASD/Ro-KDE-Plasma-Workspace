@@ -1,0 +1,95 @@
+diff --git a/applets/systemtray/qml/AbstractItem.qml b/applets/systemtray/qml/AbstractItem.qml
+index 007e62c..3e6127c 100644
+--- a/applets/systemtray/qml/AbstractItem.qml
++++ b/applets/systemtray/qml/AbstractItem.qml
+@@ -98,6 +98,17 @@ PlasmaCore.ToolTipArea {
+         }
+     }
+ 
++    // Ro: same hover background as the Control Center icons next to the tray
++    Rectangle {
++        anchors.fill: abstractItem
++        anchors.margins: 2
++        z: -1
++        visible: abstractItem.inVisibleLayout
++        radius: Kirigami.Units.smallSpacing
++        color: Kirigami.Theme.highlightColor
++        opacity: mouseArea.containsMouse ? 0.18 : 0
++    }
++
+     RowLayout {
+         anchors.fill: abstractItem
+         anchors.margins: abstractItem.inHiddenLayout ? abstractItem.margins : 0
+diff --git a/applets/systemtray/qml/CurrentItemHighLight.qml b/applets/systemtray/qml/CurrentItemHighLight.qml
+index c1bf279..65239b5 100644
+--- a/applets/systemtray/qml/CurrentItemHighLight.qml
++++ b/applets/systemtray/qml/CurrentItemHighLight.qml
+@@ -17,6 +17,8 @@ KSvg.FrameSvgItem {
+ 
+     property bool animationEnabled: true
+     property var highlightedItem: null
++    // Ro: the hidden-items popup belongs to the expander arrow only
++    property Item expanderItem: null
+ 
+     property var containerMargins: {
+         let item = currentItemHighLight;
+@@ -101,7 +103,9 @@ KSvg.FrameSvgItem {
+         if (systemTrayState.expanded) {
+             if (systemTrayState.activeApplet && systemTrayState.activeApplet.parent && systemTrayState.activeApplet.parent.inVisibleLayout) {
+                 changeHighlightedItem(systemTrayState.activeApplet.parent.container, /*forceEdgeHighlight*/false);
+-            } else { // 'Show hidden items' popup
++            } else if (expanderItem && expanderItem.visible) { // 'Show hidden items' popup
++                changeHighlightedItem(expanderItem, /*forceEdgeHighlight*/true);
++            } else {
+                 changeHighlightedItem(parent, /*forceEdgeHighlight*/true);
+             }
+         } else {
+diff --git a/applets/systemtray/qml/ExpanderArrow.qml b/applets/systemtray/qml/ExpanderArrow.qml
+index 5e67066..89fc090 100644
+--- a/applets/systemtray/qml/ExpanderArrow.qml
++++ b/applets/systemtray/qml/ExpanderArrow.qml
+@@ -52,6 +52,19 @@ PlasmaCore.ToolTipArea {
+         }
+     }
+ 
++    HoverHandler {
++        id: hoverHandler
++    }
++
++    // Ro: same hover background as the tray icons
++    Rectangle {
++        anchors.fill: parent
++        anchors.margins: 2
++        radius: Kirigami.Units.smallSpacing
++        color: Kirigami.Theme.highlightColor
++        opacity: hoverHandler.hovered ? 0.18 : 0
++    }
++
+     Kirigami.Icon {
+         anchors.fill: parent
+ 
+@@ -61,12 +74,6 @@ PlasmaCore.ToolTipArea {
+                 duration: tooltip.arrowAnimationDuration
+             }
+         }
+-        opacity: systemTrayState.expanded ? 0 : 1
+-        Behavior on opacity {
+-            NumberAnimation {
+-                duration: tooltip.arrowAnimationDuration
+-            }
+-        }
+ 
+         source: {
+             if (Plasmoid.location === PlasmaCore.Types.TopEdge) {
+diff --git a/applets/systemtray/qml/main.qml b/applets/systemtray/qml/main.qml
+index 2a8dc2d..f7a833e 100644
+--- a/applets/systemtray/qml/main.qml
++++ b/applets/systemtray/qml/main.qml
+@@ -136,6 +136,7 @@ ContainmentItem {
+         CurrentItemHighLight {
+             location: Plasmoid.location
+             parent: root
++            expanderItem: expander
+         }
+ 
+         DnD.DropArea {
