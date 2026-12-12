@@ -54,14 +54,19 @@ Derlenmiş eklenti bir klasöre `plasma/applets/org.ro.notifications.so` olarak 
 ```text
 .roasd/                     Ro-ASD component metadata
 docs/                       Mimari ve yama kaynak notu şablonu
-patches/plasma-workspace/   plasma-workspace kaynağına uygulanan yamalar (her yamanın yanında .md kaynak notu)
-packaging/fedora/           ro-plasma-notifications.spec, tek uygulamayı derleyen CMakeLists ve sürüm notları
+patches/plasma-workspace/   bildirim uygulaması yamaları (her yamanın yanında .md kaynak notu)
+patches/plasma-workspace-systemtray/  sistem tepsisi yamaları
+packaging/fedora/           iki spec, her uygulamayı tek başına derleyen CMakeLists dosyaları ve sürüm notları
 scripts/, tests/            Doğrulama ve yamaların plasma-workspace arşivine uygulanma testi
 ```
 
 ## Sürüm
 
-`vX.Y.Z` etiketi (= `VERSION` = spec `Version`) RPM'leri, `SHA256SUMS`, `component-artifact-manifest-v1.json` ve
-attestation'larla bir GitHub sürümü yayınlar (`.github/workflows/release.yml`). Ro-Infrastructure hattı bu sürümü alıp
-imzalar ve `packages.ro-asd.org` dev → beta → stable kanallarına çıkarır (`config/release.json` içindeki
-`ro-plasma-notifications` kaydı).
+Depoda iki paket var; her birinin kendi etiketi ve sürüm iş akışı var (sürüm numarası ikisinde de `VERSION` = spec `Version`):
+
+- `ro-plasma-notifications-vX.Y.Z` → `.github/workflows/release.yml`
+- `ro-plasma-systemtray-vX.Y.Z` → `.github/workflows/release-systemtray.yml`
+
+Her iş akışı RPM'leri, `SHA256SUMS`, `component-artifact-manifest-v1.json` ve attestation'larla bir GitHub sürümü yayınlar.
+Ro-Infrastructure hattı bu sürümü alıp imzalar ve `packages.ro-asd.org` dev → beta → stable kanallarına çıkarır
+(`config/release.json` içindeki `ro-plasma-notifications` ve `ro-plasma-systemtray` kayıtları).

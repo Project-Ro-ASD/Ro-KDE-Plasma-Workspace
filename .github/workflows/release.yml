@@ -3,13 +3,14 @@ name: Release
 # Ro-Repo V2 producer release for the ro-plasma-notifications package (Ro notifications applet, derived from KDE Plasma's
 # plasma-workspace notifications applet).
 # Based on Project-Ro-ASD/ro-Assist/.github/workflows/release.yml.
-# Tag vX.Y.Z = component version (VERSION) = RPM Version; the package is new (ro-plasma-notifications-X.Y.Z-N.fc44),
+# This repository ships two components; each has its own tag prefix and workflow (see release-systemtray.yml).
+# Tag ro-plasma-notifications-vX.Y.Z = component version (VERSION) = RPM Version; the package is new (ro-plasma-notifications-X.Y.Z-N.fc44),
 # it replaces no Fedora package.
 
 "on":
   push:
     tags:
-      - "v*"
+      - "ro-plasma-notifications-v*"
   # Dry run: builds and tests the RPMs without creating a release.
   workflow_dispatch:
 
@@ -45,7 +46,7 @@ jobs:
           COMPONENT_VERSION="$(tr -d '[:space:]' < VERSION)"
           if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
             TAG="${GITHUB_REF_NAME}"
-            [[ "${TAG}" == "v${COMPONENT_VERSION}" ]]
+            [[ "${TAG}" == "ro-plasma-notifications-v${COMPONENT_VERSION}" ]]
           else
             TAG="dry-run"
           fi
@@ -193,7 +194,7 @@ jobs:
   release:
     name: Publish V2 Contract Release
     needs: [metadata, rpm]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/ro-plasma-notifications-v')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
