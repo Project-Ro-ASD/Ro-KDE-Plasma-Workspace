@@ -17,6 +17,7 @@ Source1:        systemtray-CMakeLists.txt
 # Ro patches, in order (tests/check-spec.sh checks that every patches/plasma-workspace-systemtray/*.patch is listed)
 Patch0:         0001-systemtray-ro-plugin-id.patch
 Patch1:         0002-systemtray-ro-design.patch
+Patch2:         0003-systemtray-panel-items.patch
 
 BuildRequires:  cmake
 BuildRequires:  extra-cmake-modules
@@ -82,3 +83,5 @@ done
   built standalone as org.ro.systemtray with QML module
   org.ro.private.systemtray, the R "Önce bildirimler" popup layout, and
   translations installed under plasma_applet_org.ro.systemtray.
+- Panel row: hover background on tray icons and the arrow; the popup
+  opened from the arrow highlights only the arrow.
