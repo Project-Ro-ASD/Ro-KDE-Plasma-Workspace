@@ -1,8 +1,16 @@
 diff --git a/applets/systemtray/qml/ExpandedRepresentation.qml b/applets/systemtray/qml/ExpandedRepresentation.qml
-index 2e3bcb1..cfaa821 100644
+index 2e3bcb1..36ece56 100644
 --- a/applets/systemtray/qml/ExpandedRepresentation.qml
 +++ b/applets/systemtray/qml/ExpandedRepresentation.qml
-@@ -99,10 +99,39 @@ Item {
+@@ -6,6 +6,7 @@
+ */
+ pragma ComponentBehavior: Bound
+ 
++import QtCore as QtCore
+ import QtQuick
+ import QtQuick.Layouts
+ 
+@@ -99,10 +100,68 @@ Item {
          : Kirigami.Theme.highlightColor
      readonly property color headerTextColor: Qt.rgba(1, 1, 1, 1)
      readonly property color headerPillColor: Qt.rgba(1, 1, 1, 0.14)
@@ -27,8 +35,37 @@ index 2e3bcb1..cfaa821 100644
 +                1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
 +                0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s]
 +    }
++    // Ara renk ayarı (Ro-Theme RoTokens ile aynı): kdeglobals [Ro] SecondaryColor = accent | off | r,g,b
++    property string roSecondarySetting: "accent"
++    QtCore.Settings {
++        id: roSecondaryConfig
++        location: QtCore.StandardPaths.writableLocation(QtCore.StandardPaths.GenericConfigLocation) + "/kdeglobals"
++        category: "Ro"
++    }
++    Timer {
++        interval: 3000
++        running: true
++        repeat: true
++        triggeredOnStart: true
++        onTriggered: {
++            roSecondaryConfig.sync();
++            const value = roSecondaryConfig.value("SecondaryColor", "accent");
++            const text = Array.isArray(value) ? value.join(",") : String(value);
++            if (text !== popup.roSecondarySetting) {
++                popup.roSecondarySetting = text;
++            }
++        }
++    }
 +    function roTinted(base, accent) {
 +        const f = 0.22
++        const setting = popup.roSecondarySetting
++        if (setting === "off") {
++            return base
++        }
++        const rgb = setting.split(",")
++        if (rgb.length === 3) {
++            accent = Qt.rgba(Number(rgb[0]) / 255, Number(rgb[1]) / 255, Number(rgb[2]) / 255, 1)
++        }
 +        const p = roLab(base), q = roLab(accent)
 +        const L = p[0], A = p[1] + (q[1] - p[1]) * f, B = p[2] + (q[2] - p[2]) * f
 +        const l = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3)
