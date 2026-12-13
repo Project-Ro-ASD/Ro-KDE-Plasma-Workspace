@@ -9,5 +9,5 @@
 - Reason (Ro-ASD): Ro's second colour "arduvaz" (slate, decided 2026-12-13). The Control Center cards (ro-widgets Style.qml) became slate in ro-widgets 0.7.5, but the tray's own cards ("Other applications", notification rows) still used plain gray (`textColor` at 4.5 % / 7.5 %), so the two kinds of cards in one popup differed. They now use the same values as the Control Center: background mixed 4.5 % / 7.5 % toward the text colour, tinted 22 % toward the accent in OKLab (a and b only), alpha 0.92; the border is the 10 % text colour tinted the same way. The tint follows any accent.
 - Override considered: yes. The tray cannot import Ro-Theme's RoTokens (not on the QML import path of plasmashell), so the formula is repeated here.
 - Upstreamable: no, design-specific.
-- Verification: CI build; Control Center embedded in the tray with the default and a red accent, Other applications cards next to the Control Center cards.
+- Verification: release-systemtray dry run built the RPM; Fedora 44 VM with ro-widgets 0.7.5: tray with the Control Center, default accent (Other applications card #232B38 under slate tiles) and red accent #E93D58 (#372528), both follow the accent.
 - Upgrade risk: low; three property values and three helper functions.
