@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-systemtray
-Version:        0.2.4
+Version:        0.2.5
 Release:        1%{?dist}
 Summary:        Ro-ASD system tray applet, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -22,6 +22,7 @@ Patch3:         0004-systemtray-control-center.patch
 Patch4:         0005-systemtray-control-center-cells-menu.patch
 Patch5:         0006-systemtray-control-center-gap.patch
 Patch6:         0007-systemtray-other-apps-menu.patch
+Patch7:         0008-systemtray-control-center-late-applet.patch
 
 BuildRequires:  cmake
 BuildRequires:  extra-cmake-modules
@@ -83,6 +84,10 @@ done
 %{_qt6_qmldir}/org/ro/private/systemtray/
 
 %changelog
+* Sun Dec 13 2026 Project Ro-ASD <contact@roasd.org> - 0.2.5-1
+- Control Center's icons show in the panel on a new account's first login;
+  they were missing until the panel restarted (0008)
+
 * Sun Dec 13 2026 Project Ro-ASD <contact@roasd.org> - 0.2.4-1
 - Right click on an "Other applications" card opens a menu: show the item
   in the panel or remove it from there, hide it (as the tray settings page

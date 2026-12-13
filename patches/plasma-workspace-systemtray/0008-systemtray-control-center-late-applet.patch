@@ -1,0 +1,17 @@
+diff --git a/applets/systemtray/qml/main.qml b/applets/systemtray/qml/main.qml
+index f46426b..3c3e909 100644
+--- a/applets/systemtray/qml/main.qml
++++ b/applets/systemtray/qml/main.qml
+@@ -356,8 +356,10 @@ ContainmentItem {
+                 LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
+                 LayoutMirroring.childrenInherit: true
+                 readonly property Item compact: root.controlCenterApplet?.compactRepresentationItem ?? null
+-                implicitWidth: root.vertical ? 0 : (compact ? Math.max(compact.implicitWidth, compact.Layout.preferredWidth) : 0)
+-                implicitHeight: root.vertical ? (compact ? Math.max(compact.implicitHeight, compact.Layout.preferredHeight) : 0) : 0
++                // Without a row yet the slot keeps 1 px: Control Center builds its row only once it has a size, and
++                // on a new account's first login it joins the tray after the layout, so a 0 px slot never got one
++                implicitWidth: root.vertical ? 0 : (compact ? Math.max(compact.implicitWidth, compact.Layout.preferredWidth) : 1)
++                implicitHeight: root.vertical ? (compact ? Math.max(compact.implicitHeight, compact.Layout.preferredHeight) : 1) : 0
+ 
+                 // Right click on Control Center's icons opens its own menu (Configure Control Center…), as for other tray applets
+                 MouseArea {
