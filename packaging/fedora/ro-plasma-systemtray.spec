@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-systemtray
-Version:        0.2.5
+Version:        0.2.6
 Release:        1%{?dist}
 Summary:        Ro-ASD system tray applet, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -23,6 +23,7 @@ Patch4:         0005-systemtray-control-center-cells-menu.patch
 Patch5:         0006-systemtray-control-center-gap.patch
 Patch6:         0007-systemtray-other-apps-menu.patch
 Patch7:         0008-systemtray-control-center-late-applet.patch
+Patch8:         0009-systemtray-reload-after-script.patch
 
 BuildRequires:  cmake
 BuildRequires:  extra-cmake-modules
@@ -84,6 +85,10 @@ done
 %{_qt6_qmldir}/org/ro/private/systemtray/
 
 %changelog
+* Sun Dec 13 2026 Project Ro-ASD <contact@roasd.org> - 0.2.6-1
+- A desktop script that changes which items show in the panel takes effect
+  at once; before, the change showed only after the panel restarted (0009)
+
 * Sun Dec 13 2026 Project Ro-ASD <contact@roasd.org> - 0.2.5-1
 - Control Center's icons show in the panel on a new account's first login;
   they were missing until the panel restarted (0008)

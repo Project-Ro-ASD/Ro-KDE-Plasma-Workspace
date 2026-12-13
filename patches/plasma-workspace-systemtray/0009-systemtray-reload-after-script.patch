@@ -1,0 +1,64 @@
+diff --git a/applets/systemtray/systemtray.cpp b/applets/systemtray/systemtray.cpp
+index 4c1db7a..4c3ed1d 100644
+--- a/applets/systemtray/systemtray.cpp
++++ b/applets/systemtray/systemtray.cpp
+@@ -231,6 +231,17 @@ void SystemTray::migrateFromSystrayContainer()
+     }
+ }
+ 
++void SystemTray::configChanged()
++{
++    Plasma::Containment::configChanged();
++    // Ro: desktop scripts (Ro's panel update scripts) write shownItems/hiddenItems straight into the config and
++    // then call reloadConfig(), which ends here; without reading the settings again the change shows only
++    // after the panel restarts
++    if (m_settings) {
++        m_settings->reload();
++    }
++}
++
+ void SystemTray::restoreContents(KConfigGroup &group)
+ {
+     if (!isContainment()) {
+diff --git a/applets/systemtray/systemtray.h b/applets/systemtray/systemtray.h
+index 4bc2a90..963c3a9 100644
+--- a/applets/systemtray/systemtray.h
++++ b/applets/systemtray/systemtray.h
+@@ -39,6 +39,7 @@ public:
+     void init() override;
+ 
+     void restoreContents(KConfigGroup &group) override;
++    void configChanged() override;
+ 
+     QAbstractItemModel *sortedSystemTrayModel();
+ 
+diff --git a/applets/systemtray/systemtraysettings.cpp b/applets/systemtray/systemtraysettings.cpp
+index 059853a..99e38a0 100644
+--- a/applets/systemtray/systemtraysettings.cpp
++++ b/applets/systemtray/systemtraysettings.cpp
+@@ -110,6 +110,11 @@ void SystemTraySettings::cleanupPlugin(const QString &pluginId)
+     writeConfigValue(HIDDEN_ITEMS_KEY, hidden);
+ }
+ 
++void SystemTraySettings::reload()
++{
++    loadConfig();
++}
++
+ void SystemTraySettings::loadConfig()
+ {
+     if (!config) {
+diff --git a/applets/systemtray/systemtraysettings.h b/applets/systemtray/systemtraysettings.h
+index d16782d..ff2c60f 100644
+--- a/applets/systemtray/systemtraysettings.h
++++ b/applets/systemtray/systemtraysettings.h
+@@ -39,6 +39,9 @@ public:
+ 
+     void cleanupPlugin(const QString &pluginId);
+ 
++    // Ro: read the config again after something outside the settings wrote it (a desktop script)
++    void reload();
++
+ Q_SIGNALS:
+     void configurationChanged();
+     void enabledPluginsChanged(const QStringList &enabledPlugins, const QStringList &disabledPlugins);
