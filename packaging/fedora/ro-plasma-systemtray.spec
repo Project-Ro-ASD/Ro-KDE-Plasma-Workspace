@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-systemtray
-Version:        0.2.6
+Version:        0.2.7
 Release:        1%{?dist}
 Summary:        Ro-ASD system tray applet, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -24,6 +24,7 @@ Patch5:         0006-systemtray-control-center-gap.patch
 Patch6:         0007-systemtray-other-apps-menu.patch
 Patch7:         0008-systemtray-control-center-late-applet.patch
 Patch8:         0009-systemtray-reload-after-script.patch
+Patch9:         0010-systemtray-slate-cards.patch
 
 BuildRequires:  cmake
 BuildRequires:  extra-cmake-modules
@@ -85,6 +86,11 @@ done
 %{_qt6_qmldir}/org/ro/private/systemtray/
 
 %changelog
+* Mon Dec 14 2026 Project Ro-ASD <contact@roasd.org> - 0.2.7-1
+- The tray's own cards (Other applications, notification rows) use the Ro
+  second colour (slate), like the Control Center cards; it follows the accent
+  (0010)
+
 * Sun Dec 13 2026 Project Ro-ASD <contact@roasd.org> - 0.2.6-1
 - A desktop script that changes which items show in the panel takes effect
   at once; before, the change showed only after the panel restarted (0009)
