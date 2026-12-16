@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-systemtray
-Version:        0.2.7
+Version:        0.2.8
 Release:        1%{?dist}
 Summary:        Ro-ASD system tray applet, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -86,6 +86,9 @@ done
 %{_qt6_qmldir}/org/ro/private/systemtray/
 
 %changelog
+* Wed Dec 16 2026 Project Ro-ASD <contact@roasd.org> - 0.2.8-1
+- Yeniden yayın: v0.2.7'nin CI kontrolü geçici ağ hatasıyla düşmüştü
+
 * Mon Dec 14 2026 Project Ro-ASD <contact@roasd.org> - 0.2.7-1
 - The tray's own cards (Other applications, notification rows) use the Ro
   second colour (slate), like the Control Center cards; it follows the accent
