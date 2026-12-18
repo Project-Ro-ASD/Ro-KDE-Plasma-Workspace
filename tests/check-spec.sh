@@ -40,4 +40,5 @@ check_one() {
 
 check_one packaging/fedora/ro-plasma-notifications.spec standalone-CMakeLists.txt patches/plasma-workspace "$version"
 check_one packaging/fedora/ro-plasma-systemtray.spec systemtray-CMakeLists.txt patches/plasma-workspace-systemtray
+check_one packaging/fedora/ro-plasma-wallpaper-image.spec ro-wallpaper-image.sh patches/plasma-workspace-wallpaper-image
 echo "Spec check passed."

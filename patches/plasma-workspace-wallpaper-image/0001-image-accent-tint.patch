@@ -1,0 +1,606 @@
+diff --git a/wallpapers/image/imagepackage/contents/config/main.xml b/wallpapers/image/imagepackage/contents/config/main.xml
+index 1c47869..eb80841 100644
+--- a/wallpapers/image/imagepackage/contents/config/main.xml
++++ b/wallpapers/image/imagepackage/contents/config/main.xml
+@@ -79,5 +79,17 @@
+       <label>Force animated images to play</label>
+       <default>false</default>
+     </entry>
++    <entry name="FollowAccent" type="bool">
++      <label>Follow accent colour</label>
++      <default>false</default>
++    </entry>
++    <entry name="TintSource" type="String">
++      <label>Accent tint colour source</label>
++      <default>system</default>
++    </entry>
++    <entry name="TintColor" type="String">
++      <label>Custom accent tint colour</label>
++      <default></default>
++    </entry>
+   </group>
+ </kcfg>
+diff --git a/wallpapers/image/imagepackage/contents/shaders/tint.frag b/wallpapers/image/imagepackage/contents/shaders/tint.frag
+new file mode 100644
+index 0000000..595804e
+--- /dev/null
++++ b/wallpapers/image/imagepackage/contents/shaders/tint.frag
+@@ -0,0 +1,120 @@
++/*
++    SPDX-FileCopyrightText: Project Ro-ASD
++
++    SPDX-License-Identifier: GPL-3.0-or-later
++*/
++/* Compile with: /usr/lib64/qt6/bin/qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o contents/shaders/tint.frag.qsb contents/shaders/tint.frag */
++
++#version 440
++
++layout(location = 0) in vec2 qt_TexCoord0;
++layout(location = 0) out vec4 fragColor;
++
++layout(std140, binding = 0) uniform buf {
++    mat4 qt_Matrix;
++    float qt_Opacity;
++    vec4 accent;   // RGB accent color, A unused
++    float dark;    // 1.0 for dark theme, 0.0 for light theme
++    float procedural; // 1.0 for procedural "duz" scene
++};
++
++layout(binding = 1) uniform sampler2D source;
++
++// Hash function for dithering
++float hash(vec2 p) {
++    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
++}
++
++// RGB to HSL conversion (H in [0,1], S in [0,1], L in [0,1])
++vec3 rgb2hsl(vec3 c) {
++    float mx = max(max(c.r, c.g), c.b);
++    float mn = min(min(c.r, c.g), c.b);
++    float l = (mx + mn) * 0.5;
++    float d = mx - mn;
++    if (d < 1e-6) {
++        return vec3(0.0, 0.0, l);
++    }
++    float s = l < 0.5 ? d / (mx + mn) : d / (2.0 - mx - mn);
++    float h;
++    if (mx == c.r) {
++        h = (c.g - c.b) / d + (c.g < c.b ? 6.0 : 0.0);
++    } else if (mx == c.g) {
++        h = (c.b - c.r) / d + 2.0;
++    } else {
++        h = (c.r - c.g) / d + 4.0;
++    }
++    h /= 6.0;
++    return vec3(h, s, l);
++}
++
++float hue2rgb(float p, float q, float t) {
++    if (t < 0.0) t += 1.0;
++    if (t > 1.0) t -= 1.0;
++    if (t < 1.0/6.0) return p + (q - p) * 6.0 * t;
++    if (t < 0.5) return q;
++    if (t < 2.0/3.0) return p + (q - p) * (2.0/3.0 - t) * 6.0;
++    return p;
++}
++
++// HSL to RGB conversion
++vec3 hsl2rgb(vec3 hsl) {
++    float h = hsl.x;
++    float s = hsl.y;
++    float l = hsl.z;
++    if (s < 1e-6) {
++        return vec3(l);
++    }
++    float q = l < 0.5 ? l * (1.0 + s) : l + s - l * s;
++    float p = 2.0 * l - q;
++    vec3 rgb;
++    rgb.r = hue2rgb(p, q, h + 1.0/3.0);
++    rgb.g = hue2rgb(p, q, h);
++    rgb.b = hue2rgb(p, q, h - 1.0/3.0);
++    return rgb;
++}
++
++void main() {
++    // Procedural "duz" scene: ignore texture, compute t from coordinates
++    float t;
++    if (procedural > 0.5) {
++        float y = qt_TexCoord0.y; // 0 top, 1 bottom
++        float x = qt_TexCoord0.x * 2.0 - 1.0; // -1 to 1
++        float glow = exp(-((x/0.9)*(x/0.9) + ((y-1.05)/0.45)*((y-1.05)/0.45)));
++        t = clamp(0.10 + 0.25*y + 0.65*glow, 0.0, 1.0);
++    } else {
++        // Sample the grayscale mask and stretch its low contrast
++        t = texture(source, qt_TexCoord0).r;
++        t = clamp((t - 0.04) / (0.96 - 0.04), 0.0, 1.0);
++    }
++
++    // Convert accent RGB to HSL
++    vec3 hsl = rgb2hsl(accent.rgb);
++    float h = hsl.x; // 0..1
++    float s = hsl.y; // 0..1
++
++    float L, S;
++
++    if (dark > 0.5) {
++        // Dark theme color ramp
++        L = 0.07 + 0.46 * pow(t, 1.1);
++        float warm = 1.0 - 0.45 * exp(-pow((h*360.0 - 50.0)/25.0, 2.0));
++        S = s * (0.08 + 0.30 * pow(t, 1.4)) * (warm + (1.0 - warm) * t);
++    } else {
++        // Light theme color ramp
++        L = 0.70 + 0.25 * t;
++        S = s * (0.68 - 0.28 * t);
++    }
++
++    // Clamp S and L
++    S = clamp(S, 0.0, 1.0);
++    L = clamp(L, 0.0, 1.0);
++
++    // Convert back to RGB
++    vec3 rgb = hsl2rgb(vec3(h, S, L));
++
++    // Tiny ordered/hash dither to avoid banding (±0.5/255)
++    float dither = (hash(qt_TexCoord0 * 1000.0) - 0.5) / 255.0;
++    rgb += dither;
++
++    fragColor = vec4(rgb, qt_Opacity);
++}
+diff --git a/wallpapers/image/imagepackage/contents/ui/RoAccentTint.qml b/wallpapers/image/imagepackage/contents/ui/RoAccentTint.qml
+new file mode 100644
+index 0000000..35c20c0
+--- /dev/null
++++ b/wallpapers/image/imagepackage/contents/ui/RoAccentTint.qml
+@@ -0,0 +1,22 @@
++/*
++    SPDX-FileCopyrightText: 2026 Project Ro-ASD
++
++    SPDX-License-Identifier: GPL-3.0-or-later
++*/
++
++import QtQuick
++
++Item {
++    id: root
++
++    property color tintColor: "transparent"
++    property bool darkTheme: false
++
++    layer.enabled: root.enabled
++    layer.effect: ShaderEffect {
++        property color accent: root.tintColor
++        property real dark: root.darkTheme ? 1.0 : 0.0
++        property real procedural: 0
++        fragmentShader: Qt.resolvedUrl("../shaders/tint.frag.qsb")
++    }
++}
+diff --git a/wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml b/wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml
+new file mode 100644
+index 0000000..2227db2
+--- /dev/null
++++ b/wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml
+@@ -0,0 +1,121 @@
++/*
++    SPDX-FileCopyrightText: 2026 Project Ro-ASD
++
++    SPDX-License-Identifier: GPL-3.0-or-later
++*/
++
++import QtQuick
++import QtQuick.Controls as QQC2
++import QtQuick.Dialogs
++import QtQuick.Layouts
++import org.kde.kirigami as Kirigami
++
++RowLayout {
++    id: root
++
++    property bool followAccent: false
++    property string tintSource: "system"
++    property string tintColor: ""
++
++    spacing: Kirigami.Units.smallSpacing
++
++    component Swatch: Rectangle {
++        id: swatch
++
++        required property color swatchColor
++        required property bool selected
++        signal clicked()
++
++        implicitWidth: Math.round(Kirigami.Units.gridUnit * 1.25)
++        implicitHeight: implicitWidth
++        color: "transparent"
++        radius: width / 2
++
++        Rectangle {
++            anchors.fill: parent
++            radius: width / 2
++            color: swatch.swatchColor
++            border.width: 1
++            border.color: Qt.rgba(0, 0, 0, 0.15)
++        }
++
++        Rectangle {
++            anchors.fill: parent
++            radius: width / 2
++            color: "transparent"
++            visible: swatch.selected
++            border.width: 2
++            border.color: Kirigami.Theme.textColor
++        }
++
++        MouseArea {
++            anchors.fill: parent
++            cursorShape: Qt.PointingHandCursor
++            onClicked: swatch.clicked()
++        }
++    }
++
++    RowLayout {
++        visible: root.followAccent
++        spacing: Kirigami.Units.smallSpacing
++
++        Swatch {
++            swatchColor: Kirigami.Theme.highlightColor
++            selected: root.tintSource === "system"
++            onClicked: root.tintSource = "system"
++        }
++
++        Repeater {
++            model: [
++                Kirigami.Theme.backgroundColor.hslLightness < 0.5 ? "#7DA2E8" : "#3059A6",
++                "#E93A9A",
++                "#E93D58",
++                "#E9643A",
++                "#E8CB2D",
++                "#3DD425",
++                "#00D3B8",
++                "#3DAEE9",
++                "#B875DC",
++                "#926EE4",
++                "#686B6F"
++            ]
++
++            delegate: Swatch {
++                required property string modelData
++                swatchColor: modelData
++                selected: root.tintSource === "custom" && root.tintColor !== "" && Qt.colorEqual(root.tintColor, modelData)
++                onClicked: {
++                    root.tintSource = "custom";
++                    root.tintColor = modelData;
++                }
++            }
++        }
++    }
++
++    QQC2.RoundButton {
++        id: colorPicker
++        visible: root.followAccent
++        icon.name: "color-picker"
++        onClicked: colorDialog.open()
++    }
++
++    ColorDialog {
++        id: colorDialog
++        title: typeof i18nd === "function" ? i18nd("plasma_wallpaper_org.kde.image", "Select Accent Colour") : "Select Accent Colour"
++        selectedColor: root.tintColor !== "" ? root.tintColor : Kirigami.Theme.highlightColor
++        onAccepted: {
++            root.tintSource = "custom";
++            root.tintColor = selectedColor.toString();
++        }
++    }
++
++    QQC2.Switch {
++        id: followSwitch
++        text: typeof i18nd === "function" ? i18nd("plasma_wallpaper_org.kde.image", "Follow accent colour") : "Follow accent colour"
++        checked: root.followAccent
++        onToggled: root.followAccent = checked
++
++        QQC2.ToolTip.visible: hovered
++        QQC2.ToolTip.text: typeof i18nd === "function" ? i18nd("plasma_wallpaper_org.kde.image", "Tints the picture with the accent colour. Black-and-white or high-contrast pictures work best.") : "Tints the picture with the accent colour. Black-and-white or high-contrast pictures work best."
++    }
++}
+diff --git a/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml b/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml
+index 730686f..2dccd84 100644
+--- a/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml
++++ b/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml
+@@ -20,6 +20,11 @@ Item {
+ 
+     property alias view: wallpapersGrid.view
+     property var screenSize: Qt.size(Screen.width, Screen.height)
++    property bool followAccent: false
++    property string tintSource: "system"
++    property string tintColor: ""
++    property color effectiveTintColor: "transparent"
++    property bool darkTheme: false
+ 
+ 
+     readonly property QtObject imageModel: (configDialog.currentWallpaper === "org.kde.image") ? sortedWallpaperModel : imageWallpaper.slideFilterModel
+@@ -87,6 +92,25 @@ Item {
+             Layout.fillWidth: true
+             text: i18nd("plasma_wallpaper_org.kde.image", "Images")
+             actions: [
++                Kirigami.Action {
++                    displayComponent: RoAccentTintBar {
++                        followAccent: thumbnailsComponent.followAccent
++                        tintSource: thumbnailsComponent.tintSource
++                        tintColor: thumbnailsComponent.tintColor
++                        onFollowAccentChanged: {
++                            thumbnailsComponent.followAccent = followAccent;
++                            root.cfg_FollowAccent = followAccent;
++                        }
++                        onTintSourceChanged: {
++                            thumbnailsComponent.tintSource = tintSource;
++                            root.cfg_TintSource = tintSource;
++                        }
++                        onTintColorChanged: {
++                            thumbnailsComponent.tintColor = tintColor;
++                            root.cfg_TintColor = tintColor;
++                        }
++                    }
++                },
+                 Kirigami.Action {
+                     icon.name: "list-add-symbolic"
+                     text: i18ndc("plasma_wallpaper_org.kde.image", "@action:button the thing being added is an image file", "Add…")
+@@ -171,6 +195,9 @@ Item {
+ 
+                 view.delegate: WallpaperDelegate {
+                     color: cfg_Color
++                    followAccent: thumbnailsComponent.followAccent
++                    tintColor: thumbnailsComponent.effectiveTintColor
++                    darkTheme: thumbnailsComponent.darkTheme
+                     previewSize: {
+                         // Set minimum image sample size, otherwise it's very blurry
+                         const baseSize = Kirigami.Units.gridUnit * 22;
+diff --git a/wallpapers/image/imagepackage/contents/ui/WallpaperDelegate.qml b/wallpapers/image/imagepackage/contents/ui/WallpaperDelegate.qml
+index f52a8ea..12e3380 100644
+--- a/wallpapers/image/imagepackage/contents/ui/WallpaperDelegate.qml
++++ b/wallpapers/image/imagepackage/contents/ui/WallpaperDelegate.qml
+@@ -19,6 +19,9 @@ KCM.GridDelegate {
+     property alias previewSize: previewImage.sourceSize
+     property string key: model.source
+     property list<string> selectors: model.selectors
++    property bool followAccent: false
++    property color tintColor: "transparent"
++    property bool darkTheme: false
+     opacity: model.pendingDeletion ? 0.5 : 1
+     scale: index, 1 // Workaround for https://bugreports.qt.io/browse/QTBUG-107458
+ 
+@@ -68,32 +71,40 @@ KCM.GridDelegate {
+             visible: previewImage.status != Image.Ready
+         }
+ 
+-        FastBlur {
+-            id: fastBlur
+-            visible: cfg_Blur
++        RoAccentTint {
++            id: thumbnailTint
+             anchors.fill: parent
+-            radius: 4
+-            source: Image {
++            enabled: wallpaperDelegate.followAccent
++            tintColor: wallpaperDelegate.tintColor
++            darkTheme: wallpaperDelegate.darkTheme
++
++            FastBlur {
++                id: fastBlur
++                visible: cfg_Blur
++                anchors.fill: parent
++                radius: 4
++                source: Image {
++                    asynchronous: true
++                    retainWhileLoading: true
++                    cache: false
++                    fillMode: Image.PreserveAspectCrop
++                    source: fastBlur.visible ? previewImage.source : ""
++                    sourceSize: previewImage.sourceSize
++                    visible: false
++                }
++            }
++
++            Image {
++                id: previewImage
++                anchors.fill: parent
+                 asynchronous: true
+                 retainWhileLoading: true
+                 cache: false
+-                fillMode: Image.PreserveAspectCrop
+-                source: fastBlur.visible ? previewImage.source : ""
+-                sourceSize: previewImage.sourceSize
+-                visible: false
++                fillMode: cfg_FillMode
++                source: model.preview
+             }
+         }
+ 
+-        Image {
+-            id: previewImage
+-            anchors.fill: parent
+-            asynchronous: true
+-            retainWhileLoading: true
+-            cache: false
+-            fillMode: cfg_FillMode
+-            source: model.preview
+-        }
+-
+         QtControls2.CheckBox {
+             visible: configDialog.currentWallpaper === "org.kde.slideshow"
+             anchors.left: parent.left
+diff --git a/wallpapers/image/imagepackage/contents/ui/config.qml b/wallpapers/image/imagepackage/contents/ui/config.qml
+index 533cc1f..e9ec51f 100644
+--- a/wallpapers/image/imagepackage/contents/ui/config.qml
++++ b/wallpapers/image/imagepackage/contents/ui/config.qml
+@@ -50,6 +50,15 @@ ColumnLayout {
+     property int cfg_DynamicModeDefault: 0
+     property bool cfg_ForceImageAnimation: false
+     property bool cfg_ForceImageAnimationDefault: false
++    property bool cfg_FollowAccent: false
++    property bool cfg_FollowAccentDefault: false
++    property string cfg_TintSource: "system"
++    property string cfg_TintSourceDefault: "system"
++    property string cfg_TintColor: ""
++    property string cfg_TintColorDefault: ""
++
++    readonly property color effectiveTintColor: root.cfg_TintSource === "system" ? Kirigami.Theme.highlightColor : root.cfg_TintColor
++    readonly property bool darkTheme: Kirigami.Theme.backgroundColor.hslLightness < 0.5
+ 
+     signal configurationChanged()
+     /**
+@@ -62,6 +71,35 @@ ColumnLayout {
+             thumbnailsLoader.item.screenSize = root.screenSize;
+         }
+     }
++    onCfg_FollowAccentChanged: {
++        if (thumbnailsLoader.item) {
++            thumbnailsLoader.item.followAccent = root.cfg_FollowAccent;
++        }
++    }
++
++    onCfg_TintSourceChanged: {
++        if (thumbnailsLoader.item) {
++            thumbnailsLoader.item.tintSource = root.cfg_TintSource;
++        }
++    }
++
++    onCfg_TintColorChanged: {
++        if (thumbnailsLoader.item) {
++            thumbnailsLoader.item.tintColor = root.cfg_TintColor;
++        }
++    }
++
++    onEffectiveTintColorChanged: {
++        if (thumbnailsLoader.item) {
++            thumbnailsLoader.item.effectiveTintColor = root.effectiveTintColor;
++        }
++    }
++
++    onDarkThemeChanged: {
++        if (thumbnailsLoader.item) {
++            thumbnailsLoader.item.darkTheme = root.darkTheme;
++        }
++    }
+ 
+     function saveConfig() {
+         if (configDialog.currentWallpaper === "org.kde.image") {
+@@ -300,7 +338,14 @@ ColumnLayout {
+                 let source = (root.configDialog.currentWallpaper == "org.kde.image") ? "ThumbnailsComponent.qml" :
+                     ((root.configDialog.currentWallpaper == "org.kde.slideshow") ? "SlideshowComponent.qml" : "");
+ 
+-                let props = {screenSize: root.screenSize};
++                let props = {
++                    screenSize: root.screenSize,
++                    followAccent: root.cfg_FollowAccent,
++                    tintSource: root.cfg_TintSource,
++                    tintColor: root.cfg_TintColor,
++                    effectiveTintColor: root.effectiveTintColor,
++                    darkTheme: root.darkTheme
++                };
+ 
+                 if (root.configDialog.currentWallpaper == "org.kde.slideshow") {
+                     props["configuration"] = root.wallpaperConfiguration;
+diff --git a/wallpapers/image/imagepackage/contents/ui/main.qml b/wallpapers/image/imagepackage/contents/ui/main.qml
+index 14aac83..f620c68 100644
+--- a/wallpapers/image/imagepackage/contents/ui/main.qml
++++ b/wallpapers/image/imagepackage/contents/ui/main.qml
+@@ -10,6 +10,7 @@ import QtQuick
+ import org.kde.plasma.core as PlasmaCore
+ import org.kde.plasma.wallpapers.image as Wallpaper
+ import org.kde.plasma.plasmoid
++import org.kde.kirigami as Kirigami
+ 
+ WallpaperItem {
+     id: root
+@@ -59,46 +60,54 @@ WallpaperItem {
+         visible: imageView.empty && !root.loading
+     }
+ 
+-    ImageStackView {
+-        id: imageView
++    RoAccentTint {
++        id: imageTint
+         anchors.fill: parent
+-
+-        fillMode: root.configuration.FillMode
+-        configColor: root.configuration.Color
+-        blur: root.configuration.Blur
+-        forceImageAnimation: root.configuration.ForceImageAnimation
+-
+-        source: {
+-            if (root.pluginName === "org.kde.slideshow") {
+-                return imageWallpaper.image;
++        enabled: root.configuration.FollowAccent === true
++        tintColor: root.configuration.TintSource === "system" ? Kirigami.Theme.highlightColor : root.configuration.TintColor
++        darkTheme: Kirigami.Theme.backgroundColor.hslLightness < 0.5
++
++        ImageStackView {
++            id: imageView
++            anchors.fill: parent
++
++            fillMode: root.configuration.FillMode
++            configColor: root.configuration.Color
++            blur: root.configuration.Blur
++            forceImageAnimation: root.configuration.ForceImageAnimation
++
++            source: {
++                if (root.pluginName === "org.kde.slideshow") {
++                    return imageWallpaper.image;
++                }
++                if (root.configuration.PreviewImage !== "null") {
++                    return root.configuration.PreviewImage;
++                }
++                return root.configuration.Image;
+             }
+-            if (root.configuration.PreviewImage !== "null") {
+-                return root.configuration.PreviewImage;
+-            }
+-            return root.configuration.Image;
+-        }
+-        sourceSize: Qt.size(root.width * Screen.devicePixelRatio, root.height * Screen.devicePixelRatio)
+-        wallpaperInterface: root
+-
+-        Wallpaper.ImageBackend {
+-            id: imageWallpaper
+-
+-            // Not using root.configuration.Image to avoid binding loop warnings
+-            configMap: root.configuration
+-            usedInConfig: false
+-            //the oneliner of difference between image and slideshow wallpapers
+-            renderingMode: (root.pluginName === "org.kde.image") ? Wallpaper.ImageBackend.SingleImage : Wallpaper.ImageBackend.SlideShow
+-            dynamicMode: root.configuration.DynamicMode
+-            targetSize: imageView.sourceSize
+-            slidePaths: root.configuration.SlidePaths
+-            slideTimer: root.configuration.SlideInterval
+-            slideshowMode: root.configuration.SlideshowMode
+-            slideshowFoldersFirst: root.configuration.SlideshowFoldersFirst
+-            uncheckedSlides: root.configuration.UncheckedSlides
+-
+-            // Invoked from C++
+-            function writeImageConfig(newImage: string) {
+-                configMap.Image = newImage;
++            sourceSize: Qt.size(root.width * Screen.devicePixelRatio, root.height * Screen.devicePixelRatio)
++            wallpaperInterface: root
++
++            Wallpaper.ImageBackend {
++                id: imageWallpaper
++
++                // Not using root.configuration.Image to avoid binding loop warnings
++                configMap: root.configuration
++                usedInConfig: false
++                //the oneliner of difference between image and slideshow wallpapers
++                renderingMode: (root.pluginName === "org.kde.image") ? Wallpaper.ImageBackend.SingleImage : Wallpaper.ImageBackend.SlideShow
++                dynamicMode: root.configuration.DynamicMode
++                targetSize: imageView.sourceSize
++                slidePaths: root.configuration.SlidePaths
++                slideTimer: root.configuration.SlideInterval
++                slideshowMode: root.configuration.SlideshowMode
++                slideshowFoldersFirst: root.configuration.SlideshowFoldersFirst
++                uncheckedSlides: root.configuration.UncheckedSlides
++
++                // Invoked from C++
++                function writeImageConfig(newImage: string) {
++                    configMap.Image = newImage;
++                }
+             }
+         }
+     }

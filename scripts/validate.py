@@ -38,7 +38,7 @@ version = (ROOT / "VERSION").read_text().strip() if (ROOT / "VERSION").exists() 
 if not re.fullmatch(r"\d+\.\d+\.\d+", version):
     errors.append("VERSION must contain a semantic version such as 0.1.0")
 
-allowed_patch_dirs = known | {"plasma-workspace-systemtray"}
+allowed_patch_dirs = known | {"plasma-workspace-systemtray", "plasma-workspace-wallpaper-image"}
 patches_dir = ROOT / "patches"
 for patch in sorted(patches_dir.rglob("*.patch")):
     rel = patch.relative_to(ROOT)

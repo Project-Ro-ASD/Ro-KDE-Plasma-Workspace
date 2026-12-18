@@ -47,4 +47,7 @@ apply_series patches/plasma-workspace notifications
 if [ -d patches/plasma-workspace-systemtray ]; then
   apply_series patches/plasma-workspace-systemtray systemtray
 fi
+if [ -d patches/plasma-workspace-wallpaper-image ]; then
+  apply_series patches/plasma-workspace-wallpaper-image wallpaper-image
+fi
 echo "all patches apply"
