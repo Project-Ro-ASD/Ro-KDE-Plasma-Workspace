@@ -15,9 +15,13 @@ BuildArch:      noarch
 Source0:        https://download.kde.org/stable/plasma/%{plasma_workspace_version}/plasma-workspace-%{plasma_workspace_version}.tar.xz
 # Session script that enables the overlay for matching plasma-workspace series.
 Source1:        ro-wallpaper-image.sh
+# Ro translation template and Turkish catalog (po/ro-plasma-wallpaper-image/).
+Source2:        ro-plasma-wallpaper-image.pot
+Source3:        tr.po
 # Ro patches, in order (tests/check-spec.sh checks that every patches/plasma-workspace-wallpaper-image/*.patch is listed)
 Patch0:         0001-image-accent-tint.patch
 
+BuildRequires:  gettext
 BuildRequires:  qt6-qtshadertools
 
 Requires:       plasma-workspace >= %{plasma_workspace_series}
@@ -45,8 +49,12 @@ cp -a wallpapers/image/imagepackage %{buildroot}%{_datadir}/ro-plasma-wallpaper-
 printf '%s\n' '%{plasma_workspace_series}' > %{buildroot}%{_datadir}/ro-plasma-wallpaper-image/plasma-series
 install -d %{buildroot}%{_sysconfdir}/xdg/plasma-workspace/env
 install -m 0644 %{SOURCE1} %{buildroot}%{_sysconfdir}/xdg/plasma-workspace/env/ro-wallpaper-image.sh
+# Ro's own strings use the ro-plasma-wallpaper-image translation domain.
+install -d %{buildroot}%{_datadir}/locale/tr/LC_MESSAGES
+msgfmt --check -o %{buildroot}%{_datadir}/locale/tr/LC_MESSAGES/ro-plasma-wallpaper-image.mo %{SOURCE3}
+%find_lang ro-plasma-wallpaper-image
 
-%files
+%files -f ro-plasma-wallpaper-image.lang
 %{_datadir}/ro-plasma-wallpaper-image/
 %{_sysconfdir}/xdg/plasma-workspace/env/ro-wallpaper-image.sh
 
