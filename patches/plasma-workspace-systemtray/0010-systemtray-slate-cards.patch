@@ -41,6 +41,7 @@ index 2e3bcb1..a926cde 100644
 +        id: roSecondaryConfig
 +        location: QtCore.StandardPaths.writableLocation(QtCore.StandardPaths.GenericConfigLocation) + "/kdeglobals"
 +        category: "Ro"
++        Component.onCompleted: popup.roReadSecondary()
 +    }
 +    function roReadSecondary() {
 +        roSecondaryConfig.sync();
@@ -50,7 +51,6 @@ index 2e3bcb1..a926cde 100644
 +            popup.roSecondarySetting = text;
 +        }
 +    }
-+    Component.onCompleted: roReadSecondary()
 +    Connections {
 +        target: popup.Kirigami.Theme
 +        function onColorsChanged() {
