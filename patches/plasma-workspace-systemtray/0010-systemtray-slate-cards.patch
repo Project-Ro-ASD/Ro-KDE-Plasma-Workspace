@@ -1,5 +1,5 @@
 diff --git a/applets/systemtray/qml/ExpandedRepresentation.qml b/applets/systemtray/qml/ExpandedRepresentation.qml
-index 2e3bcb1..36ece56 100644
+index 2e3bcb1..a926cde 100644
 --- a/applets/systemtray/qml/ExpandedRepresentation.qml
 +++ b/applets/systemtray/qml/ExpandedRepresentation.qml
 @@ -6,6 +6,7 @@
@@ -10,7 +10,7 @@ index 2e3bcb1..36ece56 100644
  import QtQuick
  import QtQuick.Layouts
  
-@@ -99,10 +100,68 @@ Item {
+@@ -99,10 +100,77 @@ Item {
          : Kirigami.Theme.highlightColor
      readonly property color headerTextColor: Qt.rgba(1, 1, 1, 1)
      readonly property color headerPillColor: Qt.rgba(1, 1, 1, 0.14)
@@ -42,17 +42,26 @@ index 2e3bcb1..36ece56 100644
 +        location: QtCore.StandardPaths.writableLocation(QtCore.StandardPaths.GenericConfigLocation) + "/kdeglobals"
 +        category: "Ro"
 +    }
-+    Timer {
-+        interval: 3000
-+        running: true
-+        repeat: true
-+        triggeredOnStart: true
-+        onTriggered: {
-+            roSecondaryConfig.sync();
-+            const value = roSecondaryConfig.value("SecondaryColor", "accent");
-+            const text = Array.isArray(value) ? value.join(",") : String(value);
-+            if (text !== popup.roSecondarySetting) {
-+                popup.roSecondarySetting = text;
++    function roReadSecondary() {
++        roSecondaryConfig.sync();
++        const value = roSecondaryConfig.value("SecondaryColor", "accent");
++        const text = Array.isArray(value) ? value.join(",") : String(value);
++        if (text !== popup.roSecondarySetting) {
++            popup.roSecondarySetting = text;
++        }
++    }
++    Component.onCompleted: roReadSecondary()
++    Connections {
++        target: popup.Kirigami.Theme
++        function onColorsChanged() {
++            popup.roReadSecondary();
++        }
++    }
++    Connections {
++        target: systemTrayState
++        function onExpandedChanged() {
++            if (systemTrayState.expanded) {
++                popup.roReadSecondary();
 +            }
 +        }
 +    }
