@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-wallpaper-image
-Version:        0.1.4
+Version:        0.1.5
 Release:        1%{?dist}
 Summary:        Ro-ASD image wallpaper page, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -139,6 +139,10 @@ done
 %{_prefix}/lib/systemd/system/plasmalogin.service.d/ro-wallpaper-image.conf
 
 %changelog
+* Sat Dec 19 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.5-1
+- Reset balance and Reset intensity are clickable only away from the default and
+  then draw their icon in the text colour
+
 * Sat Dec 19 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.4-1
 - Wallpaper settings header keeps its height while Follow accent colour is off
   (#25)
