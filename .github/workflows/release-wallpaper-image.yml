@@ -184,7 +184,8 @@ jobs:
           [[ "$(rpm -qf /usr/share/plasma/wallpapers/org.kde.image/contents/ui/main.qml --qf '%{NAME}')" == plasma-workspace* ]]
           [[ "$(rpm -qf /usr/share/ro-plasma-wallpaper-image/xdg/plasma/wallpapers/org.kde.image/contents/ui/main.qml --qf '%{NAME}')" == "ro-plasma-wallpaper-image" ]]
           # translations are installed for all 62 languages
-          test "$(find /usr/share/locale -path '*/LC_MESSAGES/ro-plasma-wallpaper-image.mo' | wc -l)" -eq 62
+          # (the fedora image installs only English %lang files, so count the package's file list)
+          test "$(rpm -ql ro-plasma-wallpaper-image | grep -c '/LC_MESSAGES/ro-plasma-wallpaper-image.mo$')" -eq 62
 
       - name: Upload RPM bundle
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
