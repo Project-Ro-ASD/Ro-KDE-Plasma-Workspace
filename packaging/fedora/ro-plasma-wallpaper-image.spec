@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-wallpaper-image
-Version:        0.1.3
+Version:        0.1.4
 Release:        1%{?dist}
 Summary:        Ro-ASD image wallpaper page, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -139,6 +139,10 @@ done
 %{_prefix}/lib/systemd/system/plasmalogin.service.d/ro-wallpaper-image.conf
 
 %changelog
+* Sat Dec 19 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.4-1
+- Wallpaper settings header shows the stock "Images" title while Follow accent
+  colour is off (#25)
+
 * Sat Dec 19 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.3-1
 - The greeter drop-in files are listed under %files, not %install
 

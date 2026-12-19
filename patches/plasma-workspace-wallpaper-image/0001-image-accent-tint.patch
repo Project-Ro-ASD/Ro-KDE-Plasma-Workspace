@@ -1,6 +1,6 @@
 diff -ruN a/wallpapers/image/imagepackage/contents/config/main.xml b/wallpapers/image/imagepackage/contents/config/main.xml
---- a/wallpapers/image/imagepackage/contents/config/main.xml	2026-12-19 14:30:29.434565813 +0300
-+++ b/wallpapers/image/imagepackage/contents/config/main.xml	2026-12-19 14:30:29.437303859 +0300
+--- a/wallpapers/image/imagepackage/contents/config/main.xml	2026-12-01 10:45:46.000000000 +0300
++++ b/wallpapers/image/imagepackage/contents/config/main.xml	2026-12-19 16:00:32.357397121 +0300
 @@ -79,5 +79,29 @@
        <label>Force animated images to play</label>
        <default>false</default>
@@ -33,7 +33,7 @@ diff -ruN a/wallpapers/image/imagepackage/contents/config/main.xml b/wallpapers/
  </kcfg>
 diff -ruN a/wallpapers/image/imagepackage/contents/shaders/tint.frag b/wallpapers/image/imagepackage/contents/shaders/tint.frag
 --- a/wallpapers/image/imagepackage/contents/shaders/tint.frag	1970-01-01 02:00:00.000000000 +0200
-+++ b/wallpapers/image/imagepackage/contents/shaders/tint.frag	2026-12-19 14:30:29.437435295 +0300
++++ b/wallpapers/image/imagepackage/contents/shaders/tint.frag	2026-12-19 16:00:32.357557441 +0300
 @@ -0,0 +1,104 @@
 +/*
 +    SPDX-FileCopyrightText: Project Ro-ASD
@@ -140,8 +140,8 @@ diff -ruN a/wallpapers/image/imagepackage/contents/shaders/tint.frag b/wallpaper
 +    fragColor = vec4(mix(original.rgb, rgb, strength), original.a * qt_Opacity);
 +}
 diff -ruN a/wallpapers/image/imagepackage/contents/ui/config.qml b/wallpapers/image/imagepackage/contents/ui/config.qml
---- a/wallpapers/image/imagepackage/contents/ui/config.qml	2026-12-19 14:30:29.434699764 +0300
-+++ b/wallpapers/image/imagepackage/contents/ui/config.qml	2026-12-19 14:30:29.437867744 +0300
+--- a/wallpapers/image/imagepackage/contents/ui/config.qml	2026-12-01 10:45:46.000000000 +0300
++++ b/wallpapers/image/imagepackage/contents/ui/config.qml	2026-12-19 16:00:32.357629226 +0300
 @@ -50,6 +50,19 @@
      property int cfg_DynamicModeDefault: 0
      property bool cfg_ForceImageAnimation: false
@@ -229,8 +229,8 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/config.qml b/wallpapers/im
                  if (root.configDialog.currentWallpaper == "org.kde.slideshow") {
                      props["configuration"] = root.wallpaperConfiguration;
 diff -ruN a/wallpapers/image/imagepackage/contents/ui/main.qml b/wallpapers/image/imagepackage/contents/ui/main.qml
---- a/wallpapers/image/imagepackage/contents/ui/main.qml	2026-12-19 14:30:29.434723739 +0300
-+++ b/wallpapers/image/imagepackage/contents/ui/main.qml	2026-12-19 14:30:29.437959776 +0300
+--- a/wallpapers/image/imagepackage/contents/ui/main.qml	2026-12-01 10:45:46.000000000 +0300
++++ b/wallpapers/image/imagepackage/contents/ui/main.qml	2026-12-19 16:00:32.357718322 +0300
 @@ -10,6 +10,7 @@
  import org.kde.plasma.core as PlasmaCore
  import org.kde.plasma.wallpapers.image as Wallpaper
@@ -334,7 +334,7 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/main.qml b/wallpapers/imag
      }
 diff -ruN a/wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml b/wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml
 --- a/wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml	1970-01-01 02:00:00.000000000 +0200
-+++ b/wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml	2026-12-19 14:30:29.437558926 +0300
++++ b/wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml	2026-12-19 16:00:32.357777333 +0300
 @@ -0,0 +1,128 @@
 +/*
 +    SPDX-FileCopyrightText: 2026 Project Ro-ASD
@@ -466,7 +466,7 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml b/wall
 +}
 diff -ruN a/wallpapers/image/imagepackage/contents/ui/RoAccentTint.qml b/wallpapers/image/imagepackage/contents/ui/RoAccentTint.qml
 --- a/wallpapers/image/imagepackage/contents/ui/RoAccentTint.qml	1970-01-01 02:00:00.000000000 +0200
-+++ b/wallpapers/image/imagepackage/contents/ui/RoAccentTint.qml	2026-12-19 14:30:29.437491099 +0300
++++ b/wallpapers/image/imagepackage/contents/ui/RoAccentTint.qml	2026-12-19 16:00:32.357852193 +0300
 @@ -0,0 +1,49 @@
 +/*
 +    SPDX-FileCopyrightText: 2026 Project Ro-ASD
@@ -519,7 +519,7 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/RoAccentTint.qml b/wallpap
 +}
 diff -ruN a/wallpapers/image/imagepackage/contents/ui/RoAccentTintSliders.qml b/wallpapers/image/imagepackage/contents/ui/RoAccentTintSliders.qml
 --- a/wallpapers/image/imagepackage/contents/ui/RoAccentTintSliders.qml	1970-01-01 02:00:00.000000000 +0200
-+++ b/wallpapers/image/imagepackage/contents/ui/RoAccentTintSliders.qml	2026-12-19 14:30:29.437618207 +0300
++++ b/wallpapers/image/imagepackage/contents/ui/RoAccentTintSliders.qml	2026-12-19 16:00:32.357908809 +0300
 @@ -0,0 +1,102 @@
 +/*
 +    SPDX-FileCopyrightText: 2026 Project Ro-ASD
@@ -624,8 +624,8 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/RoAccentTintSliders.qml b/
 +    }
 +}
 diff -ruN a/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml b/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml
---- a/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml	2026-12-19 14:30:29.434657545 +0300
-+++ b/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml	2026-12-19 14:30:29.446685320 +0300
+--- a/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml	2026-12-01 10:45:46.000000000 +0300
++++ b/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml	2026-12-19 16:00:37.040675124 +0300
 @@ -20,6 +20,13 @@
  
      property alias view: wallpapersGrid.view
@@ -652,7 +652,7 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml b/
              actions: [
                  Kirigami.Action {
                      icon.name: "list-add-symbolic"
-@@ -120,6 +129,91 @@
+@@ -120,6 +129,103 @@
                      onTriggered: thumbnailsComponent.imageModel.deselectAllSlides();
                  }
              ]
@@ -667,7 +667,19 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml b/
 +                    implicitWidth: 0
 +                    // An Item does not take its height from anchored children; without this the
 +                    // header collapses when the swatches in the middle are hidden.
-+                    implicitHeight: tintSlidersRow.implicitHeight
++                    implicitHeight: Math.max(tintSlidersRow.implicitHeight, imagesHeading.implicitHeight)
++
++                    // With the tint off the sliders are hidden; show the stock "Images" title in their place.
++                    Kirigami.Heading {
++                        id: imagesHeading
++                        anchors.left: parent.left
++                        anchors.verticalCenter: parent.verticalCenter
++                        width: parent.width
++                        visible: !thumbnailsComponent.followAccent
++                        level: 2
++                        elide: Text.ElideRight
++                        text: i18nd("plasma_wallpaper_org.kde.image", "Images")
++                    }
 +
 +                    RowLayout {
 +                        id: tintSlidersRow
@@ -744,7 +756,7 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml b/
          }
  
          Rectangle {
-@@ -171,6 +265,11 @@
+@@ -171,6 +277,11 @@
  
                  view.delegate: WallpaperDelegate {
                      color: cfg_Color
@@ -757,8 +769,8 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml b/
                          // Set minimum image sample size, otherwise it's very blurry
                          const baseSize = Kirigami.Units.gridUnit * 22;
 diff -ruN a/wallpapers/image/imagepackage/contents/ui/WallpaperDelegate.qml b/wallpapers/image/imagepackage/contents/ui/WallpaperDelegate.qml
---- a/wallpapers/image/imagepackage/contents/ui/WallpaperDelegate.qml	2026-12-19 14:30:29.434679887 +0300
-+++ b/wallpapers/image/imagepackage/contents/ui/WallpaperDelegate.qml	2026-12-19 14:30:29.437777124 +0300
+--- a/wallpapers/image/imagepackage/contents/ui/WallpaperDelegate.qml	2026-12-01 10:45:46.000000000 +0300
++++ b/wallpapers/image/imagepackage/contents/ui/WallpaperDelegate.qml	2026-12-19 16:00:32.358059612 +0300
 @@ -19,6 +19,11 @@
      property alias previewSize: previewImage.sourceSize
      property string key: model.source
