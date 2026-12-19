@@ -1,0 +1,20 @@
+#!/bin/sh
+# Ro wallpaper image overlay for the login screen. plasma-login-manager does not run
+# /etc/xdg/plasma-workspace/env scripts for the greeter; it passes XDG_DATA_DIRS from
+# plasmalogin.service to the greeter session instead. This writes the environment file
+# that the plasmalogin.service drop-in reads, with the same series check as
+# ro-wallpaper-image.sh, so a newer plasma-workspace falls back to the stock plugin.
+base=/usr/share/ro-plasma-wallpaper-image
+out=/run/ro-plasma-wallpaper-image/greeter.env
+series=$(cat "$base/plasma-series" 2>/dev/null)
+version=$(rpm -q --qf '%{VERSION}' plasma-workspace 2>/dev/null)
+mkdir -p "${out%/*}"
+case "$version" in
+    "$series".*)
+        printf 'XDG_DATA_DIRS=%s/xdg:/usr/local/share:/usr/share\n' "$base" > "$out"
+        ;;
+    *)
+        rm -f "$out"
+        ;;
+esac
+exit 0

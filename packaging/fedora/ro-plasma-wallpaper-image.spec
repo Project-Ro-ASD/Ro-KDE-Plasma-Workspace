@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-wallpaper-image
-Version:        0.1.1
+Version:        0.1.2
 Release:        1%{?dist}
 Summary:        Ro-ASD image wallpaper page, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -15,6 +15,9 @@ BuildArch:      noarch
 Source0:        https://download.kde.org/stable/plasma/%{plasma_workspace_version}/plasma-workspace-%{plasma_workspace_version}.tar.xz
 # Session script that enables the overlay for matching plasma-workspace series.
 Source1:        ro-wallpaper-image.sh
+# Login screen: plasmalogin.service drop-in and the script that writes its environment file.
+Source100:      ro-wallpaper-image-greeter-env
+Source101:      ro-wallpaper-image-greeter.conf
 # Ro translation template and catalogs (po/ro-plasma-wallpaper-image/; tests/check-spec.sh checks that every .po is listed)
 Source2:        ro-plasma-wallpaper-image.pot
 Source3:        tr.po
@@ -111,6 +114,11 @@ cp -a wallpapers/image/imagepackage %{buildroot}%{_datadir}/ro-plasma-wallpaper-
 printf '%s\n' '%{plasma_workspace_series}' > %{buildroot}%{_datadir}/ro-plasma-wallpaper-image/plasma-series
 install -d %{buildroot}%{_sysconfdir}/xdg/plasma-workspace/env
 install -m 0644 %{SOURCE1} %{buildroot}%{_sysconfdir}/xdg/plasma-workspace/env/ro-wallpaper-image.sh
+%{_libexecdir}/ro-plasma-wallpaper-image/
+%dir %{_prefix}/lib/systemd/system/plasmalogin.service.d
+%{_prefix}/lib/systemd/system/plasmalogin.service.d/ro-wallpaper-image.conf
+install -Dm0755 %{SOURCE100} %{buildroot}%{_libexecdir}/ro-plasma-wallpaper-image/greeter-env
+install -Dm0644 %{SOURCE101} %{buildroot}%{_prefix}/lib/systemd/system/plasmalogin.service.d/ro-wallpaper-image.conf
 # Ro's own strings use the ro-plasma-wallpaper-image translation domain.
 for po in \
     %{SOURCE3} %{SOURCE4} %{SOURCE5} %{SOURCE6} %{SOURCE7} %{SOURCE8} %{SOURCE9} %{SOURCE10} %{SOURCE11} %{SOURCE12} \
@@ -131,6 +139,10 @@ done
 %{_sysconfdir}/xdg/plasma-workspace/env/ro-wallpaper-image.sh
 
 %changelog
+* Sat Dec 19 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.2-1
+- Login screen uses the Ro Image plugin too: plasmalogin.service drop-in sets
+  XDG_DATA_DIRS for the greeter (it does not run plasma-workspace env scripts)
+
 * Sat Dec 19 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.1-1
 - First release; the release check counts translations in the package file list
 

@@ -102,7 +102,7 @@ jobs:
           TOPDIR="$HOME/rpmbuild"
           mkdir -p "$TOPDIR"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
           cp packaging/fedora/ro-plasma-wallpaper-image.spec "$TOPDIR/SPECS/ro-plasma-wallpaper-image.spec"
-          cp packaging/fedora/ro-wallpaper-image.sh "$TOPDIR/SOURCES/"
+          cp packaging/fedora/ro-wallpaper-image.sh packaging/fedora/ro-wallpaper-image-greeter-env packaging/fedora/ro-wallpaper-image-greeter.conf "$TOPDIR/SOURCES/"
           cp patches/plasma-workspace-wallpaper-image/*.patch "$TOPDIR/SOURCES/"
           cp po/ro-plasma-wallpaper-image/ro-plasma-wallpaper-image.pot "$TOPDIR/SOURCES/"
           cp po/ro-plasma-wallpaper-image/*.po "$TOPDIR/SOURCES/"
@@ -180,6 +180,11 @@ jobs:
           test -d /usr/share/ro-plasma-wallpaper-image/xdg/plasma/wallpapers/org.kde.image
           test -f /usr/share/ro-plasma-wallpaper-image/plasma-series
           test -f /etc/xdg/plasma-workspace/env/ro-wallpaper-image.sh
+          test -x /usr/libexec/ro-plasma-wallpaper-image/greeter-env
+          test -f /usr/lib/systemd/system/plasmalogin.service.d/ro-wallpaper-image.conf
+          # the script writes the greeter environment for this plasma-workspace series
+          /usr/libexec/ro-plasma-wallpaper-image/greeter-env
+          grep -qx 'XDG_DATA_DIRS=/usr/share/ro-plasma-wallpaper-image/xdg:/usr/local/share:/usr/share' /run/ro-plasma-wallpaper-image/greeter.env
           # it replaces no Fedora file
           [[ "$(rpm -qf /usr/share/plasma/wallpapers/org.kde.image/contents/ui/main.qml --qf '%{NAME}')" == plasma-workspace* ]]
           [[ "$(rpm -qf /usr/share/ro-plasma-wallpaper-image/xdg/plasma/wallpapers/org.kde.image/contents/ui/main.qml --qf '%{NAME}')" == "ro-plasma-wallpaper-image" ]]
