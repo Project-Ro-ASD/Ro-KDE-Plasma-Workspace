@@ -1,0 +1,122 @@
+diff --git a/applets/notifications/global/Globals.qml b/applets/notifications/global/Globals.qml
+index 8ea91d3..9ddcef1 100644
+--- a/applets/notifications/global/Globals.qml
++++ b/applets/notifications/global/Globals.qml
+@@ -16,6 +16,7 @@ import org.kde.kirigami as Kirigami
+ 
+ import org.kde.notificationmanager as NotificationManager
+ import org.kde.taskmanager as TaskManager
++import org.kde.plasma.workspace.dbus as DBus
+ 
+ import plasma.applet.org.ro.notifications as Notifications
+ 
+@@ -436,6 +437,8 @@ QtObject {
+         whitelistedDesktopEntries: globals.inhibited ? globals.notificationSettings.doNotDisturbPopupWhitelistedApplications : []
+         whitelistedNotifyRcNames: globals.inhibited ? globals.notificationSettings.doNotDisturbPopupWhitelistedServices : []
+         showJobs: globals.notificationSettings.jobsInNotifications
++        // Ro: with notifications=pulse the notification popups are shown by Ro Pulse; job popups stay.
++        showNotifications: !globals.popupsInPulse
+         sortMode: NotificationManager.Notifications.SortByTypeAndUrgency
+         sortOrder: Qt.AscendingOrder
+         groupMode: NotificationManager.Notifications.GroupDisabled
+@@ -462,6 +465,100 @@ QtObject {
+         }
+     }
+ 
++    // Ro: placement contract with Ro Pulse (org.ro.Pulse on the session bus). While the name has an owner and
++    // Placement() says notifications=pulse, notification popups are not shown here; the notifications are still
++    // kept in the history and expire through the model's own timeout. Without an owner (Pulse not installed,
++    // closed or crashed) or with system/both, popups work as before.
++    readonly property bool popupsInPulse: globals.pulseWatcher.registered && globals.pulsePlacement.notifications === "pulse"
++    property var pulsePlacement: ({})
++
++    function applyPulsePlacement(map) {
++        const next = {};
++        if (map && typeof map === "object") {
++            for (const key in map) {
++                next[key] = String(map[key]);
++            }
++        }
++        globals.pulsePlacement = next;
++    }
++
++    function refreshPulsePlacement() {
++        if (!globals.pulseWatcher.registered) {
++            globals.pulseRetry.stop();
++            globals.applyPulsePlacement(null);
++            return;
++        }
++        DBus.SessionBus.asyncCall({
++            "service": "org.ro.Pulse",
++            "path": "/org/ro/Pulse",
++            "iface": "org.ro.Pulse",
++            "member": "Placement"
++        }, reply => {
++            globals.pulseRetry.stop();
++            globals.applyPulsePlacement(reply.value);
++        }, () => {
++            // The name may be owned before the object is exported; try again shortly.
++            globals.applyPulsePlacement(null);
++            if (globals.pulseWatcher.registered && !globals.pulseRetry.running && globals.pulseRetry.attempts < 5) {
++                globals.pulseRetry.attempts++;
++                globals.pulseRetry.start();
++            }
++        });
++    }
++
++    property DBus.DBusServiceWatcher pulseWatcher: DBus.DBusServiceWatcher {
++        busType: DBus.BusType.Session
++        watchedService: "org.ro.Pulse"
++        onRegisteredChanged: {
++            globals.pulseRetry.attempts = 0;
++            globals.refreshPulsePlacement();
++        }
++        Component.onCompleted: globals.refreshPulsePlacement()
++    }
++
++    property DBus.SignalWatcher pulseSignals: DBus.SignalWatcher {
++        busType: DBus.BusType.Session
++        service: "org.ro.Pulse"
++        path: "/org/ro/Pulse"
++        iface: "org.ro.Pulse"
++
++        function dbusPlacementChanged(map) {
++            globals.applyPulsePlacement(map);
++        }
++    }
++
++    property Timer pulseRetry: Timer {
++        property int attempts: 0
++        interval: 1000
++        onTriggered: globals.refreshPulsePlacement()
++    }
++
++    // Ro: Pulse plays no sound, so while it shows the popups the sound hint is still played here, with the same
++    // filters as the popup model. Only notifications that just arrived are played, not ones already in the model.
++    property NotificationManager.Notifications pulseSoundModel: NotificationManager.Notifications {
++        showNotifications: globals.popupsInPulse
++        showJobs: false
++        showExpired: false
++        showDismissed: false
++        showAddedDuringInhibition: false
++        blacklistedDesktopEntries: globals.popupNotificationsModel.blacklistedDesktopEntries
++        blacklistedNotifyRcNames: globals.popupNotificationsModel.blacklistedNotifyRcNames
++        whitelistedDesktopEntries: globals.popupNotificationsModel.whitelistedDesktopEntries
++        whitelistedNotifyRcNames: globals.popupNotificationsModel.whitelistedNotifyRcNames
++        urgencies: globals.popupNotificationsModel.urgencies
++
++        onRowsInserted: (parent, first, last) => {
++            const now = Date.now();
++            for (let row = first; row <= last; ++row) {
++                const idx = globals.pulseSoundModel.index(row, 0);
++                const created = globals.pulseSoundModel.data(idx, NotificationManager.Notifications.CreatedRole);
++                if (created && now - created.getTime() < 3000) {
++                    globals.pulseSoundModel.playSoundHint(idx);
++                }
++            }
++        }
++    }
++
+     property NotificationManager.Settings notificationSettings: NotificationManager.Settings {
+         onNotificationsInhibitedUntilChanged: globals.checkInhibition()
+     }
