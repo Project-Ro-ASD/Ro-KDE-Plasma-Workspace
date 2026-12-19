@@ -6,7 +6,7 @@
 - Affected upstream files:
   - wallpapers/image/imagepackage/contents/config/main.xml (new FollowAccent, TintSource, TintColor, TintStrength, TintBalance entries)
   - wallpapers/image/imagepackage/contents/ui/config.qml (cfg_* properties for the new entries including TintBalance, passed to ThumbnailsComponent)
-  - wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml (header re-laid out with Balance/Intensity sliders on the left, accent swatches in the centre and the Follow accent switch with the Add/Get New/slideshow actions on the right, sliders hidden when FollowAccent is off and the stock "Images" title shown in their place; tint options passed to the grid delegates)
+  - wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml (header re-laid out with Balance/Intensity sliders on the left, accent swatches in the centre and the Follow accent switch with the Add/Get New/slideshow actions on the right, sliders hidden (opacity, so the header keeps its height) when FollowAccent is off; tint options passed to the grid delegates)
   - wallpapers/image/imagepackage/contents/ui/WallpaperDelegate.qml (RoAccentTint around the thumbnail preview and its blurred background with strength and balance, so grid thumbnails preview the tint before Apply)
   - wallpapers/image/imagepackage/contents/ui/main.qml (tint around ImageStackView when FollowAccent is on, with strength and balance)
   - new files: contents/ui/RoAccentTintBar.qml, contents/ui/RoAccentTintSliders.qml, contents/ui/RoAccentTint.qml, contents/shaders/tint.frag

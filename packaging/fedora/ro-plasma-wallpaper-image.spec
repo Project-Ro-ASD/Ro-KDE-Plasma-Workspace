@@ -140,8 +140,9 @@ done
 
 %changelog
 * Sat Dec 19 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.4-1
-- Wallpaper settings header shows the stock "Images" title while Follow accent
-  colour is off (#25)
+- Wallpaper settings header keeps its height while Follow accent colour is off
+  (#25)
+- Reset balance and Reset intensity buttons are no longer greyed out
 
 * Sat Dec 19 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.3-1
 - The greeter drop-in files are listed under %files, not %install
