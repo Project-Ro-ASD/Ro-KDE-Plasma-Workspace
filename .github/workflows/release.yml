@@ -3,7 +3,7 @@ name: Release
 # Ro-Repo V2 producer release for the ro-plasma-notifications package (Ro notifications applet, derived from KDE Plasma's
 # plasma-workspace notifications applet).
 # Based on Project-Ro-ASD/ro-Assist/.github/workflows/release.yml.
-# This repository ships two components; each has its own tag prefix and workflow (see release-systemtray.yml).
+# This repository ships three components; each has its own tag prefix and workflow (see release-systemtray.yml and release-wallpaper-image.yml).
 # Tag ro-plasma-notifications-vX.Y.Z = component version (VERSION) = RPM Version; the package is new (ro-plasma-notifications-X.Y.Z-N.fc44),
 # it replaces no Fedora package.
 

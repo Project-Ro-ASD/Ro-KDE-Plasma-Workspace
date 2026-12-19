@@ -15,9 +15,74 @@ BuildArch:      noarch
 Source0:        https://download.kde.org/stable/plasma/%{plasma_workspace_version}/plasma-workspace-%{plasma_workspace_version}.tar.xz
 # Session script that enables the overlay for matching plasma-workspace series.
 Source1:        ro-wallpaper-image.sh
+# Ro translation template and catalogs (po/ro-plasma-wallpaper-image/; tests/check-spec.sh checks that every .po is listed)
+Source2:        ro-plasma-wallpaper-image.pot
+Source3:        tr.po
+Source4:        ar.po
+Source5:        ast.po
+Source6:        az.po
+Source7:        be.po
+Source8:        bg.po
+Source9:        bs.po
+Source10:       ca.po
+Source11:       ca@valencia.po
+Source12:       cs.po
+Source13:       da.po
+Source14:       de.po
+Source15:       el.po
+Source16:       en_GB.po
+Source17:       eo.po
+Source18:       es.po
+Source19:       et.po
+Source20:       eu.po
+Source21:       fi.po
+Source22:       fr.po
+Source23:       ga.po
+Source24:       gl.po
+Source25:       he.po
+Source26:       hi.po
+Source27:       hsb.po
+Source28:       hu.po
+Source29:       ia.po
+Source30:       id.po
+Source31:       is.po
+Source32:       it.po
+Source33:       ja.po
+Source34:       ka.po
+Source35:       kk.po
+Source36:       ko.po
+Source37:       lt.po
+Source38:       lv.po
+Source39:       ml.po
+Source40:       nb.po
+Source41:       nds.po
+Source42:       nl.po
+Source43:       nn.po
+Source44:       pa.po
+Source45:       pl.po
+Source46:       pt.po
+Source47:       pt_BR.po
+Source48:       ro.po
+Source49:       ru.po
+Source50:       sa.po
+Source51:       sk.po
+Source52:       sl.po
+Source53:       sr.po
+Source54:       sr@ijekavian.po
+Source55:       sr@ijekavianlatin.po
+Source56:       sr@latin.po
+Source57:       sv.po
+Source58:       ta.po
+Source59:       tg.po
+Source60:       tok.po
+Source61:       uk.po
+Source62:       vi.po
+Source63:       zh_CN.po
+Source64:       zh_TW.po
 # Ro patches, in order (tests/check-spec.sh checks that every patches/plasma-workspace-wallpaper-image/*.patch is listed)
 Patch0:         0001-image-accent-tint.patch
 
+BuildRequires:  gettext
 BuildRequires:  qt6-qtshadertools
 
 Requires:       plasma-workspace >= %{plasma_workspace_series}
@@ -35,7 +100,8 @@ it was built for, without replacing any Fedora file.
 %autosetup -p1 -n plasma-workspace-%{plasma_workspace_version}
 
 %build
-%{_libdir}/qt6/bin/qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 \
+# noarch: %{_libdir} is /usr/lib here, so use the arch-independent wrapper from qt6-qtshadertools
+%{_bindir}/qsb-qt6 --glsl "100 es,120,150" --hlsl 50 --msl 12 \
     -o wallpapers/image/imagepackage/contents/shaders/tint.frag.qsb \
     wallpapers/image/imagepackage/contents/shaders/tint.frag
 
@@ -45,12 +111,29 @@ cp -a wallpapers/image/imagepackage %{buildroot}%{_datadir}/ro-plasma-wallpaper-
 printf '%s\n' '%{plasma_workspace_series}' > %{buildroot}%{_datadir}/ro-plasma-wallpaper-image/plasma-series
 install -d %{buildroot}%{_sysconfdir}/xdg/plasma-workspace/env
 install -m 0644 %{SOURCE1} %{buildroot}%{_sysconfdir}/xdg/plasma-workspace/env/ro-wallpaper-image.sh
+# Ro's own strings use the ro-plasma-wallpaper-image translation domain.
+for po in \
+    %{SOURCE3} %{SOURCE4} %{SOURCE5} %{SOURCE6} %{SOURCE7} %{SOURCE8} %{SOURCE9} %{SOURCE10} %{SOURCE11} %{SOURCE12} \
+    %{SOURCE13} %{SOURCE14} %{SOURCE15} %{SOURCE16} %{SOURCE17} %{SOURCE18} %{SOURCE19} %{SOURCE20} %{SOURCE21} %{SOURCE22} \
+    %{SOURCE23} %{SOURCE24} %{SOURCE25} %{SOURCE26} %{SOURCE27} %{SOURCE28} %{SOURCE29} %{SOURCE30} %{SOURCE31} %{SOURCE32} \
+    %{SOURCE33} %{SOURCE34} %{SOURCE35} %{SOURCE36} %{SOURCE37} %{SOURCE38} %{SOURCE39} %{SOURCE40} %{SOURCE41} %{SOURCE42} \
+    %{SOURCE43} %{SOURCE44} %{SOURCE45} %{SOURCE46} %{SOURCE47} %{SOURCE48} %{SOURCE49} %{SOURCE50} %{SOURCE51} %{SOURCE52} \
+    %{SOURCE53} %{SOURCE54} %{SOURCE55} %{SOURCE56} %{SOURCE57} %{SOURCE58} %{SOURCE59} %{SOURCE60} %{SOURCE61} %{SOURCE62} \
+    %{SOURCE63} %{SOURCE64}; do
+    lang=$(basename "$po" .po)
+    install -d %{buildroot}%{_datadir}/locale/$lang/LC_MESSAGES
+    msgfmt --check -o %{buildroot}%{_datadir}/locale/$lang/LC_MESSAGES/ro-plasma-wallpaper-image.mo "$po"
+done
+%find_lang ro-plasma-wallpaper-image
 
-%files
+%files -f ro-plasma-wallpaper-image.lang
 %{_datadir}/ro-plasma-wallpaper-image/
 %{_sysconfdir}/xdg/plasma-workspace/env/ro-wallpaper-image.sh
 
 %changelog
+* Sat Dec 19 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.0-1
+- Translations for 62 languages
+
 * Fri Dec 18 2026 Project Ro-ASD <contact@roasd.org> - 0.1.0-1
 - First package: the Plasma image wallpaper page from plasma-workspace 6.8.4
   installed as an overlay under the same org.kde.image plugin id, with an

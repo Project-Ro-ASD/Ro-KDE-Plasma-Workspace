@@ -38,7 +38,22 @@ check_one() {
   grep -q '^%changelog' "$spec"
 }
 
+check_po_sources() {
+  local spec="$1"
+  local po_dir="$2"
+
+  local n=0
+  for p in "$po_dir"/*.po; do
+    local b
+    b=$(basename "$p")
+    grep -q "^Source[0-9]*:[[:space:]]*$b\$" "$spec" || { echo "$spec does not list $b as a Source"; exit 1; }
+    n=$((n + 1))
+  done
+  [[ "$(grep -cE '^Source[0-9]+:[[:space:]]*[^/]+\.po$' "$spec")" -eq "$n" ]] || { echo "$spec lists translation Sources that do not exist"; exit 1; }
+}
+
 check_one packaging/fedora/ro-plasma-notifications.spec standalone-CMakeLists.txt patches/plasma-workspace "$version"
 check_one packaging/fedora/ro-plasma-systemtray.spec systemtray-CMakeLists.txt patches/plasma-workspace-systemtray
 check_one packaging/fedora/ro-plasma-wallpaper-image.spec ro-wallpaper-image.sh patches/plasma-workspace-wallpaper-image
+check_po_sources packaging/fedora/ro-plasma-wallpaper-image.spec po/ro-plasma-wallpaper-image
 echo "Spec check passed."
