@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-wallpaper-image
-Version:        0.1.2
+Version:        0.1.3
 Release:        1%{?dist}
 Summary:        Ro-ASD image wallpaper page, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -114,9 +114,6 @@ cp -a wallpapers/image/imagepackage %{buildroot}%{_datadir}/ro-plasma-wallpaper-
 printf '%s\n' '%{plasma_workspace_series}' > %{buildroot}%{_datadir}/ro-plasma-wallpaper-image/plasma-series
 install -d %{buildroot}%{_sysconfdir}/xdg/plasma-workspace/env
 install -m 0644 %{SOURCE1} %{buildroot}%{_sysconfdir}/xdg/plasma-workspace/env/ro-wallpaper-image.sh
-%{_libexecdir}/ro-plasma-wallpaper-image/
-%dir %{_prefix}/lib/systemd/system/plasmalogin.service.d
-%{_prefix}/lib/systemd/system/plasmalogin.service.d/ro-wallpaper-image.conf
 install -Dm0755 %{SOURCE100} %{buildroot}%{_libexecdir}/ro-plasma-wallpaper-image/greeter-env
 install -Dm0644 %{SOURCE101} %{buildroot}%{_prefix}/lib/systemd/system/plasmalogin.service.d/ro-wallpaper-image.conf
 # Ro's own strings use the ro-plasma-wallpaper-image translation domain.
@@ -137,8 +134,14 @@ done
 %files -f ro-plasma-wallpaper-image.lang
 %{_datadir}/ro-plasma-wallpaper-image/
 %{_sysconfdir}/xdg/plasma-workspace/env/ro-wallpaper-image.sh
+%{_libexecdir}/ro-plasma-wallpaper-image/
+%dir %{_prefix}/lib/systemd/system/plasmalogin.service.d
+%{_prefix}/lib/systemd/system/plasmalogin.service.d/ro-wallpaper-image.conf
 
 %changelog
+* Sat Dec 19 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.3-1
+- The greeter drop-in files are listed under %files, not %install
+
 * Sat Dec 19 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.2-1
 - Login screen uses the Ro Image plugin too: plasmalogin.service drop-in sets
   XDG_DATA_DIRS for the greeter (it does not run plasma-workspace env scripts)
