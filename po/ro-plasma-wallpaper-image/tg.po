@@ -36,7 +36,7 @@ msgstr ""
 
 #: wallpapers/image/imagepackage/contents/ui/RoAccentTintSliders.qml:22
 msgid "Balance"
-msgstr "Баробари"
+msgstr "Баробарӣ"
 
 #: wallpapers/image/imagepackage/contents/ui/RoAccentTintSliders.qml:63
 msgid "Reset balance"

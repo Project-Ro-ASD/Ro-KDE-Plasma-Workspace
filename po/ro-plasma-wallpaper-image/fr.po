@@ -23,7 +23,7 @@ msgstr "Sélectionner la couleur d'accentuation"
 
 #: wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml:121
 msgid "Follow accent colour"
-msgstr "Suivre les couleurs accentuées"
+msgstr "Suivre la couleur d'accentuation"
 
 #: wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml:126
 msgid ""

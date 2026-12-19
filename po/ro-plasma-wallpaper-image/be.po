@@ -19,7 +19,7 @@ msgstr ""
 
 #: wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml:110
 msgid "Select Accent Colour"
-msgstr "Абраць дамінанты колер"
+msgstr "Абраць акцэнтны колер"
 
 #: wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml:121
 msgid "Follow accent colour"
