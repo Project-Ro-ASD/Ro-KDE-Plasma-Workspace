@@ -1,0 +1,50 @@
+# Ro image wallpaper page translations (ast).
+# SPDX-FileCopyrightText: 2026 Project Ro-ASD
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Strings that KDE's own applets also use come from KDE's catalogs; the rest were translated for Ro.
+msgid ""
+msgstr ""
+"Project-Id-Version: ro-plasma-wallpaper-image\n"
+"Report-Msgid-Bugs-To: https://github.com/Project-Ro-ASD/Ro-KDE-Plasma-Workspace/issues\n"
+"POT-Creation-Date: 2026-12-18 22:00+0300\n"
+"PO-Revision-Date: 2026-12-19 12:00+0300\n"
+"Last-Translator: Project Ro-ASD <contact@roasd.org>\n"
+"Language-Team: Project Ro-ASD\n"
+"Language: ast\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#: wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml:110
+msgid "Select Accent Colour"
+msgstr "Seleicionar color d'acentu"
+
+#: wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml:121
+msgid "Follow accent colour"
+msgstr "Siguir el color d'acentu"
+
+#: wallpapers/image/imagepackage/contents/ui/RoAccentTintBar.qml:126
+msgid ""
+"Tints the picture with the accent colour. Black-and-white or high-contrast "
+"pictures work best."
+msgstr ""
+"Tiñe la imaxe col color d'acentu. Les imaxes en blancu y negru o de contrast "
+"altu funcionen meyor."
+
+#: wallpapers/image/imagepackage/contents/ui/RoAccentTintSliders.qml:22
+msgid "Balance"
+msgstr "Balance"
+
+#: wallpapers/image/imagepackage/contents/ui/RoAccentTintSliders.qml:63
+msgid "Reset balance"
+msgstr "Restaurar balance"
+
+#: wallpapers/image/imagepackage/contents/ui/RoAccentTintSliders.qml:72
+msgid "Intensity"
+msgstr "Intensidá"
+
+#: wallpapers/image/imagepackage/contents/ui/RoAccentTintSliders.qml:95
+msgid "Reset intensity"
+msgstr "Restaurar intensidá"
