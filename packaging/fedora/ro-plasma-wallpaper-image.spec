@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-wallpaper-image
-Version:        0.1.0
+Version:        0.1.1
 Release:        1%{?dist}
 Summary:        Ro-ASD image wallpaper page, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -131,6 +131,9 @@ done
 %{_sysconfdir}/xdg/plasma-workspace/env/ro-wallpaper-image.sh
 
 %changelog
+* Sat Dec 19 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.1-1
+- First release; the release check counts translations in the package file list
+
 * Sat Dec 19 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.0-1
 - Translations for 62 languages
 
