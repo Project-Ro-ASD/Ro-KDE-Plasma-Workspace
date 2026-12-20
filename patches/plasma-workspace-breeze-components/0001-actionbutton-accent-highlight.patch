@@ -1,0 +1,74 @@
+--- a/lookandfeel/components/ActionButton.qml	2026-12-20 16:52:50.130518002 +0300
++++ b/lookandfeel/components/ActionButton.qml	2026-12-20 16:52:54.845064629 +0300
+@@ -53,31 +53,57 @@
+         onActivated: root.animateClick()
+     }
+ 
+-    background: Rectangle {
++    background: Item {
+         implicitWidth: root.icon.width + root.padding * 2
+         implicitHeight: root.icon.height + root.padding * 2
+         // explicitly set size to keep it from expanding or shrinking
+         width: implicitWidth
+         height: implicitHeight
+-        radius: width / 2
+-        color: root.softwareRendering ? Kirigami.Theme.backgroundColor : Kirigami.Theme.textColor
+-        opacity: {
+-            if (root.activeFocus || root.hovered) {
+-                return root.softwareRendering ? 0.8 : 0.15
++
++        Rectangle {
++            anchors.fill: parent
++            radius: width / 2
++            color: {
++                const accent = root.activeFocus ? Kirigami.Theme.focusColor : Kirigami.Theme.hoverColor;
++                if (root.softwareRendering) {
++                    return root.activeFocus || root.hovered
++                        ? Qt.tint(Kirigami.Theme.backgroundColor, Qt.rgba(accent.r, accent.g, accent.b, 0.35))
++                        : Kirigami.Theme.backgroundColor;
++                }
++                return accent;
++            }
++            opacity: {
++                if (root.activeFocus || root.hovered) {
++                    return root.softwareRendering ? 0.85 : 0.3;
++                }
++                return root.softwareRendering ? 0.6 : 0;
++            }
++            Behavior on opacity {
++                PropertyAnimation { // OpacityAnimator makes it turn black at random intervals
++                    duration: Kirigami.Units.longDuration
++                    easing.type: Easing.InOutQuad
++                }
+             }
+-            return root.softwareRendering ? 0.6 : 0
+         }
+-        Behavior on opacity {
+-            PropertyAnimation { // OpacityAnimator makes it turn black at random intervals
+-                duration: Kirigami.Units.longDuration
+-                easing.type: Easing.InOutQuad
++        Rectangle {
++            anchors.fill: parent
++            radius: width / 2
++            color: "transparent"
++            border.width: 2
++            border.color: Kirigami.Theme.focusColor
++            opacity: root.activeFocus ? 1 : 0
++            Behavior on opacity {
++                PropertyAnimation { // OpacityAnimator makes it turn black at random intervals
++                    duration: Kirigami.Units.longDuration
++                    easing.type: Easing.InOutQuad
++                }
+             }
+         }
+         Rectangle {
+             anchors.fill: parent
+-            radius: parent.radius
+-            color: Kirigami.Theme.textColor
+-            opacity: 0.15
++            radius: width / 2
++            color: Kirigami.Theme.focusColor
++            opacity: root.softwareRendering ? 0.45 : 0.3
+             scale: root.down ? 1 : 0
+             Behavior on scale {
+                 PropertyAnimation {

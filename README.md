@@ -58,7 +58,8 @@ Derlenmiş eklenti bir klasöre `plasma/applets/org.ro.notifications.so` olarak 
 docs/                       Mimari ve yama kaynak notu şablonu
 patches/plasma-workspace/   bildirim uygulaması yamaları (her yamanın yanında .md kaynak notu)
 patches/plasma-workspace-systemtray/  sistem tepsisi yamaları
-packaging/fedora/           iki spec, her uygulamayı tek başına derleyen CMakeLists dosyaları ve sürüm notları
+patches/plasma-workspace-breeze-components/  kapatma/oturum ekranı ActionButton vurgu yamaları
+packaging/fedora/           spec dosyaları, tekil CMakeLists dosyaları ve oturum env betikleri
 scripts/, tests/            Doğrulama ve yamaların plasma-workspace arşivine uygulanma testi
 ```
 
@@ -69,6 +70,7 @@ Depoda iki paket var; her birinin kendi etiketi, sürüm numarası ve sürüm i�
 
 - `ro-plasma-notifications-vX.Y.Z` → `.github/workflows/release.yml`
 - `ro-plasma-systemtray-vX.Y.Z` → `.github/workflows/release-systemtray.yml`
+- `ro-plasma-breeze-components-vX.Y.Z` → `.github/workflows/release-breeze-components.yml` (yalnız `ro-plasma-breeze-components.spec` içindeki `Version`)
 
 Her iş akışı RPM'leri, `SHA256SUMS`, `component-artifact-manifest-v1.json` ve attestation'larla bir GitHub sürümü yayınlar.
 Ro-Infrastructure hattı bu sürümü alıp imzalar ve `packages.ro-asd.org` dev → beta → stable kanallarına çıkarır
