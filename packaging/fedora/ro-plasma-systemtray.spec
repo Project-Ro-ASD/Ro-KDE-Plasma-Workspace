@@ -6,7 +6,7 @@
 %global plasma_workspace_series 6.8
 
 Name:           ro-plasma-systemtray
-Version:        0.3.0
+Version:        0.3.1
 Release:        1%{?dist}
 Summary:        Ro-ASD system tray applet, derived from KDE Plasma
 License:        GPL-2.0-or-later AND LGPL-2.0-or-later
@@ -86,6 +86,12 @@ done
 %{_qt6_qmldir}/org/ro/private/systemtray/
 
 %changelog
+* Sun Dec 20 2026 Project Ro-ASD <contact@roasd.org> - 0.3.1-1
+- Denetim Merkezi paket güncellemesi, devre dışı bırakıp yeniden etkinleştirme
+  veya reloadConfig sonrasında tepsiden kayboluyordu: controlCenterInstantiator
+  delegesi root.controlCenterApplet bağını applet/itemId değiştiğinde yeniden
+  eşitler ve geçişleri günlüğe yazar (0004)
+
 * Fri Dec 18 2026 Project Ro-ASD <contact@roasd.org> - 0.3.0-1
 - 0.2.9 derlenmiyordu: ExpandedRepresentation.qml'de Component.onCompleted
   iki kez atanmıştı; ara renk ilk okuması ayar nesnesine taşındı
