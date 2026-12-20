@@ -50,4 +50,7 @@ fi
 if [ -d patches/plasma-workspace-wallpaper-image ]; then
   apply_series patches/plasma-workspace-wallpaper-image wallpaper-image
 fi
+if [ -d patches/plasma-workspace-breeze-components ]; then
+  apply_series patches/plasma-workspace-breeze-components breeze-components
+fi
 echo "all patches apply"
