@@ -454,7 +454,7 @@ index 2a8dc2d..7b6c9b2 100644
              let value = sourceModel.data(sourceModel.index(sourceRow, 0, sourceParent), filterRole);
              return value === PlasmaCore.Types.PassiveStatus
          }
-@@ -121,6 +149,46 @@ ContainmentItem {
+@@ -121,6 +149,62 @@ ContainmentItem {
          }
      }
  
@@ -465,17 +465,33 @@ index 2a8dc2d..7b6c9b2 100644
 +        delegate: Connections {
 +            required property string itemId
 +            required property QtObject applet
++            property Item boundApplet: null
 +            enabled: itemId === root.controlCenterId && applet !== null
 +            target: enabled ? applet : null
-+            Component.onCompleted: {
-+                if (enabled) {
-+                    root.controlCenterApplet = applet as Item;
++            function syncControlCenter() {
++                const next = (itemId === root.controlCenterId && applet !== null) ? (applet as Item) : null;
++                if (boundApplet === next) {
++                    return;
++                }
++                if (boundApplet && root.controlCenterApplet === boundApplet) {
++                    root.controlCenterApplet = null;
++                    console.info("Ro systemtray: control center applet cleared");
++                }
++                boundApplet = next;
++                if (next && root.controlCenterApplet !== next) {
++                    root.controlCenterApplet = next;
++                    console.info("Ro systemtray: control center applet set");
 +                }
 +            }
++            Component.onCompleted: syncControlCenter()
++            onAppletChanged: syncControlCenter()
++            onItemIdChanged: syncControlCenter()
 +            Component.onDestruction: {
-+                if (root.controlCenterApplet === applet) {
++                if (boundApplet && root.controlCenterApplet === boundApplet) {
 +                    root.controlCenterApplet = null;
++                    console.info("Ro systemtray: control center applet cleared");
 +                }
++                boundApplet = null;
 +            }
 +            function onExpandedChanged(expanded: bool) {
 +                if (expanded) {
@@ -501,7 +517,7 @@ index 2a8dc2d..7b6c9b2 100644
      MouseArea {
          anchors.fill: parent
  
-@@ -192,8 +260,8 @@ ContainmentItem {
+@@ -192,8 +276,8 @@ ContainmentItem {
              GridView {
                  id: tasksGrid
  
@@ -512,7 +528,7 @@ index 2a8dc2d..7b6c9b2 100644
  
                  Layout.alignment: Qt.AlignCenter
  
-@@ -268,17 +336,34 @@ ContainmentItem {
+@@ -268,17 +352,34 @@ ContainmentItem {
                  }
              }
  

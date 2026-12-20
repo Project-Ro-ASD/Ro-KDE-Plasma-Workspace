@@ -2,7 +2,7 @@ diff --git a/applets/systemtray/qml/main.qml b/applets/systemtray/qml/main.qml
 index f46426b..3c3e909 100644
 --- a/applets/systemtray/qml/main.qml
 +++ b/applets/systemtray/qml/main.qml
-@@ -356,8 +356,10 @@ ContainmentItem {
+@@ -372,8 +372,10 @@ ContainmentItem {
                  LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
                  LayoutMirroring.childrenInherit: true
                  readonly property Item compact: root.controlCenterApplet?.compactRepresentationItem ?? null
