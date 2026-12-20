@@ -454,7 +454,7 @@ index 2a8dc2d..7b6c9b2 100644
              let value = sourceModel.data(sourceModel.index(sourceRow, 0, sourceParent), filterRole);
              return value === PlasmaCore.Types.PassiveStatus
          }
-@@ -121,6 +149,62 @@ ContainmentItem {
+@@ -121,6 +149,68 @@ ContainmentItem {
          }
      }
  
@@ -463,6 +463,7 @@ index 2a8dc2d..7b6c9b2 100644
 +        active: false
 +        model: Plasmoid.systemTrayModel
 +        delegate: Connections {
++            id: controlCenterRow
 +            required property string itemId
 +            required property QtObject applet
 +            property Item boundApplet: null
@@ -484,8 +485,13 @@ index 2a8dc2d..7b6c9b2 100644
 +                }
 +            }
 +            Component.onCompleted: syncControlCenter()
-+            onAppletChanged: syncControlCenter()
-+            onItemIdChanged: syncControlCenter()
++            // Handlers written inside a Connections bind to its target, so the row's
++            // own property changes are watched by a second Connections.
++            property Connections rowWatcher: Connections {
++                target: controlCenterRow
++                function onAppletChanged() { controlCenterRow.syncControlCenter(); }
++                function onItemIdChanged() { controlCenterRow.syncControlCenter(); }
++            }
 +            Component.onDestruction: {
 +                if (boundApplet && root.controlCenterApplet === boundApplet) {
 +                    root.controlCenterApplet = null;
@@ -517,7 +523,7 @@ index 2a8dc2d..7b6c9b2 100644
      MouseArea {
          anchors.fill: parent
  
-@@ -192,8 +276,8 @@ ContainmentItem {
+@@ -192,8 +282,8 @@ ContainmentItem {
              GridView {
                  id: tasksGrid
  
@@ -528,7 +534,7 @@ index 2a8dc2d..7b6c9b2 100644
  
                  Layout.alignment: Qt.AlignCenter
  
-@@ -268,17 +352,34 @@ ContainmentItem {
+@@ -268,17 +358,34 @@ ContainmentItem {
                  }
              }
  
