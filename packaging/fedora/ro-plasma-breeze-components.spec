@@ -30,6 +30,14 @@ BuildRequires:  cmake(Qt6Qml)
 BuildRequires:  cmake(Qt6Quick)
 BuildRequires:  cmake(Qt6ShaderTools)
 BuildRequires:  cmake(Plasma)
+# PlasmaConfig.cmake find_dependency()s; libplasma-devel does not pull their -devel packages
+BuildRequires:  cmake(KF6Config)
+BuildRequires:  cmake(KF6CoreAddons)
+BuildRequires:  cmake(KF6Package)
+BuildRequires:  cmake(KF6Service)
+BuildRequires:  cmake(KF6Svg)
+BuildRequires:  cmake(KF6WindowSystem)
+BuildRequires:  cmake(KF6Kirigami)
 
 Requires:       plasma-workspace >= %{plasma_workspace_series}
 Requires:       plasma-workspace < 6.9
@@ -51,7 +59,7 @@ cp %{SOURCE1} CMakeLists.txt
 
 %build
 %cmake_kf6 -DBUILD_TESTING=OFF
-%cmake_build --target components componentsplugin
+%cmake_build
 
 %install
 %cmake_install
