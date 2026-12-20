@@ -59,7 +59,7 @@ cp %{SOURCE1} CMakeLists.txt
 
 %build
 %cmake_kf6 -DBUILD_TESTING=OFF
-%cmake_build --target components componentsplugin
+%cmake_build
 
 %install
 %cmake_install
