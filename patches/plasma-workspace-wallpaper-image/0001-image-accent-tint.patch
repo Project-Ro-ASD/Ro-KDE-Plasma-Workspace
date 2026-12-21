@@ -162,10 +162,12 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/config.qml b/wallpapers/im
  
      signal configurationChanged()
      /**
-@@ -62,6 +75,47 @@
+@@ -60,6 +73,47 @@
+     onScreenSizeChanged: function() {
+         if (thumbnailsLoader.item) {
              thumbnailsLoader.item.screenSize = root.screenSize;
-         }
-     }
++        }
++    }
 +    onCfg_FollowAccentChanged: {
 +        if (thumbnailsLoader.item) {
 +            thumbnailsLoader.item.followAccent = root.cfg_FollowAccent;
@@ -205,12 +207,22 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/config.qml b/wallpapers/im
 +    onDarkThemeChanged: {
 +        if (thumbnailsLoader.item) {
 +            thumbnailsLoader.item.darkTheme = root.darkTheme;
-+        }
-+    }
+         }
+     }
  
-     function saveConfig() {
-         if (configDialog.currentWallpaper === "org.kde.image") {
-@@ -300,7 +354,16 @@
+@@ -134,8 +188,9 @@
+         // in the desktop dialog, the config property is updated as Images change;
+         // in the kcm, it's fixed. Bind it to make sure it's not marking the config
+         // as dirty if the only change is the currently selected wallpaper.
+-        when: root.configDialog.currentWallpaper === "org.kde.slideshow"
+-        value: root.wallpaperConfiguration.Image
++        // The configuration is null for a moment while the page switches the wallpaper.
++        when: !!root.wallpaperConfiguration && root.configDialog.currentWallpaper === "org.kde.slideshow"
++        value: root.wallpaperConfiguration?.Image ?? ""
+     }
+ 
+     spacing: 0
+@@ -300,7 +355,16 @@
                  let source = (root.configDialog.currentWallpaper == "org.kde.image") ? "ThumbnailsComponent.qml" :
                      ((root.configDialog.currentWallpaper == "org.kde.slideshow") ? "SlideshowComponent.qml" : "");
  
