@@ -142,6 +142,8 @@ done
 * Tue Dec 22 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.6-1
 - Wallpaper settings no longer log a TypeError when the page switches the
   wallpaper while its configuration is not set yet
+- Wallpaper settings header wraps in a narrow window, so the Follow accent colour
+  switch is no longer cut off
 
 * Sat Dec 19 2026 Ro-ASD Maintainers <maintainers@project-ro-asd.org> - 0.1.5-1
 - Reset balance and Reset intensity are clickable only away from the default and
