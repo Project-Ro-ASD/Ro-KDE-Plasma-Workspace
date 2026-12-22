@@ -668,18 +668,28 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml b/
              actions: [
                  Kirigami.Action {
                      icon.name: "list-add-symbolic"
-@@ -120,6 +129,94 @@
+@@ -120,6 +129,109 @@
                      onTriggered: thumbnailsComponent.imageModel.deselectAllSlides();
                  }
              ]
 +
-+            contentItem: RowLayout {
-+                spacing: Kirigami.Units.smallSpacing
++            // In a narrow window or at a high scale the three groups go below each other, the
++            // switch first; side by side the switch and the actions ran out of the page.
++            readonly property real groupWidth: Kirigami.Units.gridUnit * 18
++            readonly property bool narrow: width < groupWidth * 2 + Kirigami.Units.largeSpacing * 2
++                + (thumbnailsComponent.followAccent ? tintSwatches.implicitWidth : 0)
++
++            contentItem: GridLayout {
++                columnSpacing: Kirigami.Units.smallSpacing
++                rowSpacing: Kirigami.Units.smallSpacing
 +
 +                Item {
++                    visible: !header.narrow || thumbnailsComponent.followAccent
++                    Layout.row: header.narrow ? 1 : 0
++                    Layout.column: 0
 +                    Layout.fillWidth: true
 +                    Layout.horizontalStretchFactor: 1
-+                    Layout.minimumWidth: Kirigami.Units.gridUnit * 18
++                    Layout.minimumWidth: header.narrow ? 0 : header.groupWidth
 +                    implicitWidth: 0
 +                    // An Item does not take its height from anchored children; without this the
 +                    // header collapses when the swatches in the middle are hidden.
@@ -713,7 +723,10 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml b/
 +                }
 +
 +                RoAccentTintBar {
-+                    Layout.alignment: Qt.AlignVCenter
++                    id: tintSwatches
++                    Layout.row: header.narrow ? 2 : 0
++                    Layout.column: header.narrow ? 0 : 1
++                    Layout.alignment: header.narrow ? Qt.AlignLeft | Qt.AlignVCenter : Qt.AlignVCenter
 +                    visible: thumbnailsComponent.followAccent
 +                    part: "swatches"
 +                    followAccent: thumbnailsComponent.followAccent
@@ -730,9 +743,11 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml b/
 +                }
 +
 +                Item {
++                    Layout.row: 0
++                    Layout.column: header.narrow ? 0 : 2
 +                    Layout.fillWidth: true
 +                    Layout.horizontalStretchFactor: 1
-+                    Layout.minimumWidth: Kirigami.Units.gridUnit * 18
++                    Layout.minimumWidth: header.narrow ? 0 : header.groupWidth
 +                    implicitWidth: 0
 +                    implicitHeight: switchActionsRow.implicitHeight
 +
@@ -763,7 +778,7 @@ diff -ruN a/wallpapers/image/imagepackage/contents/ui/ThumbnailsComponent.qml b/
          }
  
          Rectangle {
-@@ -171,6 +268,11 @@
+@@ -171,6 +283,11 @@
  
                  view.delegate: WallpaperDelegate {
                      color: cfg_Color
